@@ -1,0 +1,64 @@
+# MediBook deployment (Assessment 1 report, Figure 3): three containers on an
+# internal network. Only nginx (:8080) and the MailHog UI (:8025) are exposed;
+# MySQL is reachable solely from the API container.
+#
+#   docker compose up --build
+#   app:    http://localhost:8080
+#   emails: http://localhost:8025  (MailHog inbox)
+
+services:
+  db:
+    image: mysql:8
+    environment:
+      MYSQL_DATABASE: medibook
+      MYSQL_USER: medibook
+      MYSQL_PASSWORD: medibook
+      MYSQL_ROOT_PASSWORD: rootpassword
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pmedibook", "-umedibook"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    build: ./server
+    environment:
+      PORT: 5000
+      JWT_SECRET: change-me-for-the-demo-2f9c1e8b7a
+      JWT_EXPIRES_IN: 8h
+      CLIENT_ORIGIN: http://localhost:8080
+      DB_DIALECT: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: medibook
+      DB_USER: medibook
+      DB_PASSWORD: medibook
+      SMTP_HOST: mailhog
+      SMTP_PORT: 1025
+      MAIL_FROM: noreply@medibook.local
+    depends_on:
+      db:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+    restart: unless-stopped
+
+  web:
+    build: ./client
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    ports:
+      - "8025:8025"   # web inbox for the demo; SMTP :1025 stays internal
+    restart: unless-stopped
+
+volumes:
+  mysql-data:

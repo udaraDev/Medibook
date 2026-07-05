@@ -1,0 +1,30 @@
+digraph context {
+  rankdir=LR;
+  bgcolor=white;
+  pad=0.3;
+  nodesep=0.7;
+  ranksep=1.1;
+  node [fontname="Segoe UI", fontsize=11];
+  edge [fontname="Segoe UI", fontsize=9, color="#5a6472", fontcolor="#333f4d"];
+
+  system [label="MediBook\nClinic Appointment &\nE-Channeling System", shape=circle, style=filled,
+          fillcolor="#2b6cb0", fontcolor=white, width=2.5, fixedsize=true, fontsize=12];
+
+  patient [label="Patient", shape=box, style="filled,rounded", fillcolor="#e8f0fe", color="#2b6cb0"];
+  doctor  [label="Doctor", shape=box, style="filled,rounded", fillcolor="#e8f0fe", color="#2b6cb0"];
+  admin   [label="Clinic\nAdministrator", shape=box, style="filled,rounded", fillcolor="#e8f0fe", color="#2b6cb0"];
+  email   [label="External Email\nService (SMTP)", shape=box, style="filled,dashed", fillcolor="#fff4e0", color="#b7791f"];
+
+  patient -> system [label="search doctors, book /\ncancel appointments"];
+  system -> patient [label="available slots, booking\nconfirmations, visit history"];
+
+  doctor -> system [label="manage patient queue,\nissue prescriptions"];
+  system -> doctor [label="daily schedule,\npatient medical history"];
+
+  admin -> system [label="define doctor sessions,\nmanage staff accounts"];
+  system -> admin [label="utilisation and\nbooking reports"];
+
+  system -> email [label="confirmation and\ncancellation emails"];
+
+  { rank=same; patient; doctor; }
+}

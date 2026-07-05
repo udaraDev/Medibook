@@ -1,0 +1,51 @@
+digraph dfd {
+  rankdir=LR;
+  bgcolor=white;
+  pad=0.3;
+  nodesep=0.5;
+  ranksep=0.9;
+  node [fontname="Segoe UI", fontsize=10];
+  edge [fontname="Segoe UI", fontsize=9, color="#5a6472", fontcolor="#333f4d"];
+
+  // external entities
+  node [shape=box, style=filled, fillcolor="#e8f0fe", color="#2b6cb0"];
+  patient [label="Patient"];
+  doctor  [label="Doctor"];
+  admin   [label="Clinic Admin"];
+  smtp    [label="Email Service"];
+
+  // processes
+  node [shape=circle, style=filled, fillcolor="#2b6cb0", fontcolor=white, fixedsize=true, width=1.35, fontsize=9];
+  p1 [label="1.0\nAuthenticate\nUsers"];
+  p2 [label="2.0\nBook\nAppointment"];
+  p3 [label="3.0\nManage\nMedical\nRecords"];
+  p4 [label="4.0\nManage\nSchedules"];
+  p5 [label="5.0\nSend\nNotifications"];
+
+  // data stores
+  node [shape=cylinder, style=filled, fillcolor="#e7f2e9", fontcolor="#1c3a26", color="#3d7a4e", fixedsize=false, width=0, fontsize=10];
+  d1 [label="D1 | Users"];
+  d2 [label="D2 | Sessions &\nAppointments"];
+  d3 [label="D3 | Medical Records &\nPrescriptions"];
+  d4 [label="D4 | Notifications"];
+
+  patient -> p1 [label="credentials"];
+  p1 -> d1 [label="verify / store\ncredentials", dir=both];
+  p1 -> patient [label="JWT token"];
+
+  patient -> p2 [label="doctor search,\nslot selection"];
+  p2 -> d2 [label="read availability,\nwrite booking", dir=both];
+  p2 -> patient [label="booking\nconfirmation"];
+  p2 -> p5 [label="booking event", style=dashed];
+
+  doctor -> p3 [label="diagnosis,\nprescription"];
+  p3 -> d3 [label="read / write\npatient records", dir=both];
+  p3 -> doctor [label="patient history"];
+
+  admin -> p4 [label="session definitions,\nstaff accounts"];
+  p4 -> d2 [label="write sessions"];
+  p4 -> d1 [label="write staff accounts"];
+
+  p5 -> d4 [label="log delivery\nstatus"];
+  p5 -> smtp [label="email payload"];
+}

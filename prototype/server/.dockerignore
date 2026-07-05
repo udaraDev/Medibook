@@ -1,0 +1,4 @@
+node_modules
+medibook.sqlite
+.env
+tests

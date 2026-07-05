@@ -1,0 +1,35 @@
+digraph deployment {
+  rankdir=LR;
+  compound=true;
+  bgcolor=white;
+  pad=0.3;
+  nodesep=0.5;
+  ranksep=1.0;
+  node [fontname="Segoe UI", fontsize=10, shape=box, style="filled,rounded", fillcolor="#eef3fa", color="#4a5c74"];
+  edge [fontname="Segoe UI", fontsize=9, color="#5a6472", fontcolor="#333f4d"];
+
+  subgraph cluster_client {
+    label="«device»  Client Device";
+    fontname="Segoe UI"; fontsize=11; style="filled"; fillcolor="#f5f8fd"; color="#8aa4c8";
+    browser [label="Web Browser\n(React SPA bundle)"];
+  }
+
+  subgraph cluster_host {
+    label="«node»  Docker Host  —  single cloud VM (Ubuntu)";
+    fontname="Segoe UI"; fontsize=11; style="filled"; fillcolor="#f5f8fd"; color="#8aa4c8";
+
+    nginx [label="«container»  nginx\nserves static SPA build,\nreverse-proxies /api, TLS", fillcolor="#e7f2e9", color="#3d7a4e"];
+    api   [label="«container»  medibook-api\nNode.js 20 / Express\n(stateless)", fillcolor="#e7f2e9", color="#3d7a4e"];
+    db    [label="«container»  mysql:8", shape=cylinder, fillcolor="#e7f2e9", color="#3d7a4e"];
+    vol   [label="«volume»\nmysql-data\n(persistent)", shape=folder, fillcolor="#f3eefa", color="#6b4fa0"];
+
+    nginx -> api [label="HTTP :3000\n(internal docker network)"];
+    api -> db [label="SQL :3306\n(internal only,\nnot exposed)"];
+    db -> vol [style=dashed, label="mounts"];
+  }
+
+  smtp [label="External SMTP\nservice", shape=box, style="filled,dashed", fillcolor="#fff4e0", color="#b7791f"];
+
+  browser -> nginx [label="HTTPS :443"];
+  api -> smtp [label="SMTP :587 (TLS)", style=dashed];
+}

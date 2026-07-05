@@ -1,0 +1,57 @@
+digraph components {
+  rankdir=LR;
+  compound=true;
+  bgcolor=white;
+  pad=0.3;
+  nodesep=0.45;
+  ranksep=1.0;
+  node [fontname="Segoe UI", fontsize=10, shape=box, style="filled,rounded", fillcolor="#eef3fa", color="#4a5c74"];
+  edge [fontname="Segoe UI", fontsize=9, color="#5a6472", fontcolor="#333f4d"];
+
+  subgraph cluster_presentation {
+    label="Presentation Layer  —  React SPA (browser)";
+    fontname="Segoe UI"; fontsize=11; style="filled"; fillcolor="#f5f8fd"; color="#8aa4c8";
+    booking_ui [label="Booking UI\n(patient)"];
+    doctor_ui  [label="Doctor Portal"];
+    admin_ui   [label="Admin Dashboard"];
+    api_client [label="API Client\n(Axios + JWT storage)"];
+    booking_ui -> api_client;
+    doctor_ui -> api_client;
+    admin_ui -> api_client;
+  }
+
+  subgraph cluster_application {
+    label="Business Logic Layer  —  Node.js / Express REST API";
+    fontname="Segoe UI"; fontsize=11; style="filled"; fillcolor="#f5f8fd"; color="#8aa4c8";
+    routes [label="REST Routes /\nControllers"];
+    auth_mw [label="Auth Middleware\n(JWT verify + RBAC)", fillcolor="#fdeef0", color="#a84455"];
+    auth_svc   [label="AuthService"];
+    booking_svc [label="BookingService"];
+    record_svc [label="RecordService"];
+    schedule_svc [label="ScheduleService"];
+    notify_svc [label="NotificationService\n(async)"];
+    orm [label="Data Access Layer\n(Sequelize ORM)"];
+    routes -> auth_mw;
+    auth_mw -> auth_svc;
+    auth_mw -> booking_svc;
+    auth_mw -> record_svc;
+    auth_mw -> schedule_svc;
+    booking_svc -> notify_svc [style=dashed, label="booking events"];
+    auth_svc -> orm;
+    booking_svc -> orm;
+    record_svc -> orm;
+    schedule_svc -> orm;
+  }
+
+  subgraph cluster_data {
+    label="Data Storage Layer";
+    fontname="Segoe UI"; fontsize=11; style="filled"; fillcolor="#f5f8fd"; color="#8aa4c8";
+    mysql [label="MySQL 8\nrelational database", shape=cylinder, fillcolor="#e7f2e9", color="#3d7a4e"];
+  }
+
+  smtp [label="SMTP Email\nService", shape=box, style="filled,dashed", fillcolor="#fff4e0", color="#b7791f"];
+
+  api_client -> routes [label="HTTPS\nREST / JSON", lhead=cluster_application, minlen=2];
+  orm -> mysql [label="SQL over TCP\n(connection pool)"];
+  notify_svc -> smtp [label="SMTP", style=dashed];
+}

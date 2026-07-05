@@ -1,0 +1,31 @@
+digraph classes {
+  rankdir=TB;
+  bgcolor=white;
+  pad=0.3;
+  nodesep=0.55;
+  ranksep=0.75;
+  node [fontname="Segoe UI", fontsize=10, shape=record, style=filled, fillcolor="#f5f8fd", color="#4a5c74"];
+  edge [fontname="Segoe UI", fontsize=9, color="#5a6472", fontcolor="#333f4d"];
+
+  User [label="{User|id : int\lname : string\lemail : string\lpasswordHash : string\lphone : string\lrole : enum\l|authenticate()\l}"];
+  Patient [label="{Patient|dateOfBirth : date\lallergies : string\l|viewHistory()\l}"];
+  Doctor [label="{Doctor|specialty : string\lregistrationNo : string\lconsultationFee : decimal\l|viewQueue()\l}"];
+  Admin [label="{Admin||manageStaff()\l}"];
+
+  Session [label="{Session|id : int\ldate : date\lstartTime : time\lendTime : time\lcapacity : int\lstatus : enum\l|availableSlots()\l}"];
+  Appointment [label="{Appointment|id : int\lslotNumber : int\lstatus : enum \{booked, completed, cancelled\}\lcreatedAt : datetime\l|cancel()\lcomplete()\l}"];
+  Prescription [label="{Prescription|id : int\ldiagnosis : string\lmedications : text\lnotes : text\lissuedAt : datetime\l|}"];
+  Notification [label="{Notification|id : int\ltype : enum\lchannel : enum\lstatus : enum\lsentAt : datetime\l|send()\l}"];
+
+  edge [arrowhead=empty, style=solid, label=""];
+  Patient -> User;
+  Doctor -> User;
+  Admin -> User;
+
+  edge [arrowhead=vee, style=solid];
+  Doctor -> Session [label="1 .. * conducts", dir=back];
+  Session -> Appointment [label="1 .. * contains", dir=none, arrowhead=none];
+  Patient -> Appointment [label="1 .. * makes", dir=none, arrowhead=none];
+  Appointment -> Prescription [label="0..1 results in", dir=none, arrowhead=none];
+  Appointment -> Notification [label="1 .. * triggers", dir=none, arrowhead=none];
+}

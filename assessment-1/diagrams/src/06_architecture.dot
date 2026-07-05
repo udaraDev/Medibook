@@ -1,0 +1,41 @@
+digraph architecture {
+  rankdir=TB;
+  compound=true;
+  bgcolor=white;
+  pad=0.3;
+  nodesep=0.4;
+  ranksep=0.8;
+  node [fontname="Segoe UI", fontsize=10, shape=box, style="filled,rounded", fillcolor="#eef3fa", color="#4a5c74"];
+  edge [fontname="Segoe UI", fontsize=9, color="#5a6472", fontcolor="#333f4d"];
+
+  users [label="Patients   ·   Doctors   ·   Clinic Administrators", shape=box, style="filled,rounded", fillcolor="#e8f0fe", color="#2b6cb0"];
+
+  subgraph cluster_l1 {
+    label="LAYER 1  ·  Presentation  (client-side)";
+    fontname="Segoe UI"; fontsize=11; style="filled"; fillcolor="#f5f8fd"; color="#8aa4c8"; labeljust=l;
+    spa [label="React Single-Page Application\nrole-based views · form validation · Axios API client"];
+  }
+
+  subgraph cluster_l2 {
+    label="LAYER 2  ·  Business Logic  (server-side, stateless)";
+    fontname="Segoe UI"; fontsize=11; style="filled"; fillcolor="#f5f8fd"; color="#8aa4c8"; labeljust=l;
+    gateway [label="Express REST API\nJWT authentication · RBAC authorisation · input validation", fillcolor="#fdeef0", color="#a84455"];
+    services [label="Domain Services\nBooking · Records · Schedule · Auth"];
+    notify [label="NotificationService\n(asynchronous, fire-and-forget)"];
+    gateway -> services;
+    services -> notify [style=dashed, label="domain events"];
+  }
+
+  subgraph cluster_l3 {
+    label="LAYER 3  ·  Data Storage";
+    fontname="Segoe UI"; fontsize=11; style="filled"; fillcolor="#f5f8fd"; color="#8aa4c8"; labeljust=l;
+    ormdb [label="Sequelize ORM  →  MySQL 8\nACID transactions · unique (session, slot) constraint", shape=cylinder, fillcolor="#e7f2e9", color="#3d7a4e"];
+  }
+
+  smtp [label="External SMTP service", style="filled,dashed", fillcolor="#fff4e0", color="#b7791f"];
+
+  users -> spa [label="HTTPS"];
+  spa -> gateway [label="REST / JSON over HTTPS\n(the ONLY path between layers)"];
+  services -> ormdb [label="parameterised SQL\n(connection pool)"];
+  notify -> smtp [style=dashed, label="SMTP"];
+}
