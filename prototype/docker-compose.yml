@@ -29,7 +29,7 @@ services:
       PORT: 5000
       JWT_SECRET: change-me-for-the-demo-2f9c1e8b7a
       JWT_EXPIRES_IN: 8h
-      CLIENT_ORIGIN: http://localhost:8080
+      CLIENT_ORIGIN: http://localhost:8081
       DB_DIALECT: mysql
       DB_HOST: db
       DB_PORT: 3306
@@ -49,7 +49,7 @@ services:
   web:
     build: ./client
     ports:
-      - "8080:80"
+      - "8081:80"
     depends_on:
       - api
     restart: unless-stopped
