@@ -1,14 +1,18 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { errMsg } from '../api/client';
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState(
+    location.state?.registered ? 'Account created successfully! Please log in with your credentials.' : ''
+  );
 
   const submit = async (e) => {
     e.preventDefault();
@@ -26,6 +30,7 @@ export default function Login() {
       <div className="brand-big">MediBook</div>
       <div className="card">
         <h2>Log in</h2>
+        {success && <div className="alert success">{success}</div>}
         {error && <div className="alert error">{error}</div>}
         <form className="stack" onSubmit={submit}>
           <div>

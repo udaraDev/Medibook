@@ -21,8 +21,7 @@ export function AuthProvider({ children }) {
   };
 
   const register = async (form) => {
-    const { data } = await api.post('/auth/register', form);
-    return persist(data);
+    await api.post('/auth/register', form);
   };
 
   const logout = () => {

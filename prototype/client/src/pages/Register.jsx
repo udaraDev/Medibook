@@ -16,7 +16,7 @@ export default function Register() {
     setError('');
     try {
       await register({ ...form, dateOfBirth: form.dateOfBirth || undefined });
-      navigate('/');
+      navigate('/login', { state: { registered: true } });
     } catch (err) {
       setError(errMsg(err));
     }
