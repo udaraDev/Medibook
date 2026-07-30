@@ -28,10 +28,7 @@ Browser (Next.js SPA) → REST/JSON → Express API (stateless) → MySQL 8
 
 ```
 Medibook/
-├── Software Architecture Assignment.pdf   ← assignment brief
 ├── README.md                              ← you are here
-├── assessment-1/                          ← CA1: architecture report + diagrams
-├── assessment-2/                          ← CA2: individual exam study guide
 └── prototype/
     ├── docker-compose.yml                 ← full 4-container stack
     ├── server/                            ← Business Logic Layer (Node.js / Express)
