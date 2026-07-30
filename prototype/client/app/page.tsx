@@ -1,57 +1,43 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Activity, Eye, EyeOff, User, Stethoscope, Shield } from 'lucide-react'
+import { Activity, Eye, EyeOff, User, Stethoscope, Shield, ArrowRight } from 'lucide-react'
 import api, { errMsg } from '@/lib/api'
 
-const PARTICLES = Array.from({ length: 20 }, (_, i) => ({
-  id: i,
-  left: `${Math.random() * 100}%`,
-  size: 2 + Math.random() * 4,
-  duration: 8 + Math.random() * 12,
-  delay: Math.random() * 10,
-}))
-
-const DEMO_ROLES = [
-  { role: 'Patient', email: 'patient@medibook.com', password: 'patient123', icon: <User size={12} />, color: 'bg-blue-500/15 text-blue-300 border-blue-500/20', href: '/dashboard' },
-  { role: 'Doctor', email: 'doctor@medibook.com', password: 'doctor123', icon: <Stethoscope size={12} />, color: 'bg-teal/15 text-teal border-teal/20', href: '/doctor/sessions' },
-  { role: 'Admin', email: 'admin@medibook.com', password: 'admin123', icon: <Shield size={12} />, color: 'bg-purple-500/15 text-purple-300 border-purple-500/20', href: '/admin/sessions' },
+const DEMOS = [
+  { role: 'Patient',  email: 'kamal@example.com',    password: 'Patient@123', icon: <User size={13} />,        href: '/dashboard',       color: 'text-sky-600  bg-sky-50   border-sky-200   hover:border-sky-400' },
+  { role: 'Doctor',   email: 'dr.silva@medibook.lk', password: 'Doctor@123',  icon: <Stethoscope size={13} />, href: '/doctor/sessions', color: 'text-teal-600 bg-teal-50  border-teal-200  hover:border-teal-400' },
+  { role: 'Admin',    email: 'admin@medibook.lk',    password: 'Admin@123',   icon: <Shield size={13} />,      href: '/admin/sessions',  color: 'text-violet-600 bg-violet-50 border-violet-200 hover:border-violet-400' },
 ]
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('')
+  const [email, setEmail]     = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
-  const [mounted, setMounted] = useState(false)
-  const [activeRole, setActiveRole] = useState<string | null>(null)
-
-  const [error, setError] = useState('')
+  const [active, setActive]   = useState<string | null>(null)
+  const [error, setError]     = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const router = useRouter()
 
-  useEffect(() => { setMounted(true) }, [])
-
-  const handleRoleFill = (roleData: typeof DEMO_ROLES[0]) => {
-    setEmail(roleData.email)
-    setPassword(roleData.password)
-    setActiveRole(roleData.role)
-    setError('')
+  const fillDemo = (d: typeof DEMOS[0]) => {
+    setEmail(d.email); setPassword(d.password); setActive(d.role)
+    setError(null)
   }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    setError('')
+    setError(null)
     setLoading(true)
     try {
       const { data } = await api.post('/auth/login', { email, password })
-      localStorage.setItem('medibook_auth', JSON.stringify({ token: data.token, user: data.user }))
+      localStorage.setItem('medibook_auth', JSON.stringify(data))
       
-      if (data.user.role === 'patient') router.push('/dashboard')
+      // Redirect based on role
+      if (data.user.role === 'admin') router.push('/admin/sessions')
       else if (data.user.role === 'doctor') router.push('/doctor/sessions')
-      else if (data.user.role === 'admin') router.push('/admin/sessions')
-      else router.push('/')
+      else router.push('/dashboard')
     } catch (err) {
       setError(errMsg(err))
     } finally {
@@ -60,118 +46,132 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-navy relative overflow-hidden flex items-center justify-center px-4">
-      {/* Particle Background */}
-      {mounted && PARTICLES.map((p) => (
-        <span
-          key={p.id}
-          className="absolute rounded-full bg-teal/30 pointer-events-none"
-          style={{
-            left: p.left,
-            bottom: '-10px',
-            width: p.size,
-            height: p.size,
-            animation: `float-up ${p.duration}s ${p.delay}s infinite linear`,
-          }}
-        />
-      ))}
-
-      {/* Background glows */}
-      <div className="absolute top-1/4 -left-32 w-96 h-96 rounded-full bg-teal/5 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-32 w-96 h-96 rounded-full bg-cyan/5 blur-3xl pointer-events-none" />
-
-      {/* Card */}
-      <div className="relative w-full max-w-md glass-strong rounded-2xl p-8 animate-fade-in">
-        {/* Brand */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl gradient-teal mb-4 teal-glow">
-            <Activity size={26} className="text-white" />
+    <div className="auth-bg flex min-h-screen">
+      {/* Left panel */}
+      <div className="hidden lg:flex flex-col justify-between w-[35rem] flex-shrink-0 p-12 lg:p-16">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-sky-500 flex items-center justify-center">
+            <Activity size={16} className="text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">MediBook</h1>
-          <p className="text-slate-400 text-sm mt-1">Your health, beautifully managed</p>
+          <span className="text-white font-semibold text-lg tracking-tight">MediBook</span>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleLogin} className="space-y-4">
-          {error && <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-sm text-center">{error}</div>}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-400 uppercase tracking-wider">Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="input-field"
-              required
-              disabled={loading}
-            />
+        <div>
+          <p className="text-white/30 text-xs uppercase tracking-widest font-semibold mb-4">Trusted by clinics everywhere</p>
+          <h1 className="text-white text-4xl font-bold leading-tight mb-4 whitespace-nowrap">
+            Modern care,<br />seamlessly managed.
+          </h1>
+          <p className="text-slate-400 text-sm leading-relaxed max-w-sm">
+            Book appointments, access records, and manage your clinic from a single platform built for patients, doctors, and administrators.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-6">
+          {['10k+ Patients', '500+ Doctors', '98% Uptime'].map(s => (
+            <div key={s} className="text-center">
+              <p className="text-white font-semibold text-sm">{s.split(' ')[0]}</p>
+              <p className="text-slate-500 text-xs">{s.split(' ').slice(1).join(' ')}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Right panel — card */}
+      <div className="flex-1 flex items-center justify-center p-6">
+        <div className="w-full max-w-sm">
+          {/* Mobile brand */}
+          <div className="lg:hidden flex items-center gap-2 mb-8">
+            <div className="w-7 h-7 rounded-lg bg-sky-500 flex items-center justify-center">
+              <Activity size={14} className="text-white" />
+            </div>
+            <span className="text-white font-semibold tracking-tight">MediBook</span>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-400 uppercase tracking-wider">Password</label>
-            <div className="relative">
-              <input
-                type={showPass ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="input-field pr-11"
-                required
-                disabled={loading}
-              />
+          <div className="bg-white rounded-xl border border-slate-200/80 shadow-xl shadow-slate-900/20 p-8">
+            <h2 className="text-xl font-semibold text-slate-900 mb-1">Sign in</h2>
+            <p className="text-slate-500 text-sm mb-7">Enter your credentials to continue</p>
+
+            {error && (
+              <div className="p-3 mb-6 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">Email</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="you@clinic.com"
+                  className="field-input"
+                  required
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-medium text-slate-600">Password</label>
+                  <button type="button" className="text-xs text-sky-600 hover:text-sky-700 font-medium">Forgot?</button>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showPass ? 'text' : 'password'}
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="field-input pr-9"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPass(!showPass)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    aria-label={showPass ? 'Hide' : 'Show'}
+                  >
+                    {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
               <button
-                type="button"
-                onClick={() => setShowPass(!showPass)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
-                aria-label={showPass ? 'Hide password' : 'Show password'}
+                type="submit"
+                disabled={loading}
+                className="btn-primary w-full mt-1 disabled:opacity-50"
               >
-                {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                {loading ? 'Signing in...' : 'Continue'}
+                {!loading && <ArrowRight size={14} />}
               </button>
+            </form>
+
+            <p className="text-center text-sm text-slate-500 mt-5">
+              No account?{' '}
+              <Link href="/register" className="text-sky-600 font-medium hover:text-sky-700">Register</Link>
+            </p>
+
+            {/* Demo access */}
+            <div className="mt-6 pt-5 border-t border-slate-100">
+              <p className="text-xs text-slate-400 text-center mb-3">Try a demo role</p>
+              <div className="flex gap-2">
+                {DEMOS.map(d => (
+                  <button
+                    key={d.role}
+                    onClick={() => fillDemo(d)}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg border text-xs font-semibold transition-all ${d.color} ${active === d.role ? 'ring-2 ring-offset-1 ring-sky-400' : ''}`}
+                  >
+                    {d.icon}
+                    {d.role}
+                  </button>
+                ))}
+              </div>
+              {active && (
+                <p className="text-xs text-slate-400 text-center mt-2">
+                  Ready as <strong className="text-slate-600">{active}</strong> — click Continue
+                </p>
+              )}
             </div>
           </div>
-
-          <div className="flex items-center justify-end">
-            <button type="button" className="text-xs text-teal hover:text-teal-400 transition-colors">
-              Forgot password?
-            </button>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="block w-full gradient-teal text-white font-semibold py-3 rounded-xl text-center hover:scale-[1.02] active:scale-[0.98] transition-transform duration-150 teal-glow-sm disabled:opacity-50 disabled:pointer-events-none"
-          >
-            {loading ? 'Logging in...' : 'Login'}
-          </button>
-        </form>
-
-        <p className="text-center text-sm text-slate-500 mt-5">
-          Don&apos;t have an account?{' '}
-          <Link href="/register" className="text-teal hover:text-teal-400 font-medium transition-colors">
-            Create one
-          </Link>
-        </p>
-
-        {/* Demo Role Badges */}
-        <div className="mt-6 pt-5 border-t border-white/8">
-          <p className="text-xs text-slate-500 text-center mb-3">Quick demo access</p>
-          <div className="flex gap-2 justify-center flex-wrap">
-            {DEMO_ROLES.map((r) => (
-              <button
-                key={r.role}
-                onClick={() => handleRoleFill(r)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all duration-150 hover:scale-105 ${r.color} ${activeRole === r.role ? 'ring-1 ring-offset-1 ring-offset-transparent ring-current' : ''}`}
-              >
-                {r.icon}
-                {r.role}
-              </button>
-            ))}
-          </div>
-          {activeRole && (
-            <p className="text-xs text-slate-500 text-center mt-2">
-              Credentials filled for <span className="text-teal">{activeRole}</span> — click Login
-            </p>
-          )}
         </div>
       </div>
     </div>

@@ -1,118 +1,112 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import Navbar from '@/components/navbar'
-import { FileText, Calendar, User, FileX } from 'lucide-react'
+import AppShell from '@/components/app-shell'
+import { FileText, User, Calendar, Pill, FileX, StickyNote } from 'lucide-react'
 import api, { errMsg } from '@/lib/api'
 
 export default function MedicalRecordsPage() {
   const [prescriptions, setPrescriptions] = useState<any[]>([])
-  const [error, setError] = useState<string | null>(null)
-  
   const [user, setUser] = useState<{name: string, role: string} | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     const auth = localStorage.getItem('medibook_auth')
     if (auth) setUser(JSON.parse(auth).user)
     
     api.get('/records/mine')
-      .then(({ data }) => {
-        const rxs = data.visits
+      .then(res => {
+        const p = res.data.visits
           .filter((v: any) => v.Prescription)
           .map((v: any) => ({
-            id: v.id,
+            id: v.Prescription.id,
             diagnosis: v.Prescription.diagnosis,
-            doctorName: v.session?.doctor?.name || 'Unknown',
+            medications: JSON.parse(v.Prescription.medications || '[]'),
+            notes: v.Prescription.notes,
+            doctorName: v.session?.doctor?.name,
             dateIssued: new Date(v.Prescription.issuedAt).toLocaleDateString(),
-            medications: v.Prescription.medications.split(',').map((m: string) => m.trim()).filter(Boolean),
-            notes: v.Prescription.notes
           }))
-        setPrescriptions(rxs)
+        setPrescriptions(p)
       })
-      .catch((err) => setError(errMsg(err)))
+      .catch(err => setError(errMsg(err)))
   }, [])
 
   return (
-    <div className="min-h-screen bg-navy">
-      <Navbar role={user?.role || 'patient'} userName={user?.name || 'Loading...'} />
-
-      <main className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-8 animate-fade-in">
-          <div className="w-10 h-10 rounded-xl gradient-teal flex items-center justify-center">
-            <FileText size={20} className="text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-white">My Medical Records</h1>
-            <p className="text-slate-400 text-sm">{prescriptions.length} prescription{prescriptions.length !== 1 ? 's' : ''} on file</p>
-          </div>
+    <AppShell role="patient" userName={user?.name || 'Loading...'} pageTitle="Medical Records">
+      <div className="p-6 max-w-4xl mx-auto">
+        {error && <div className="mb-4 p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100">{error}</div>}
+        <div className="mb-6">
+          <h1 className="page-title">Medical Records</h1>
+          <p className="text-sm text-slate-500 mt-0.5">{prescriptions.length} prescription{prescriptions.length !== 1 ? 's' : ''} on file</p>
         </div>
 
-        {error && (
-          <div className="p-3 mb-6 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-sm animate-fade-in">
-            {error}
-          </div>
-        )}
-
         {prescriptions.length === 0 ? (
-          <div className="text-center py-20 animate-fade-in">
-            <FileX size={56} className="mx-auto mb-4 text-slate-600" />
-            <h3 className="text-lg font-medium text-slate-300 mb-2">No records yet</h3>
-            <p className="text-slate-500 text-sm">Your prescriptions will appear here after doctor visits.</p>
+          <div className="card p-16 text-center">
+            <FileX size={40} className="mx-auto mb-3 text-slate-300" />
+            <p className="text-slate-600 font-medium mb-1">No records yet</p>
+            <p className="text-slate-400 text-sm">Your prescriptions will appear here after doctor visits.</p>
           </div>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-4">
             {prescriptions.map((rx, i) => (
               <div
                 key={rx.id}
-                className={`relative glass rounded-2xl p-6 border border-white/8 card-hover animate-fade-in-up stagger-${Math.min(i + 1, 5)} overflow-hidden`}
+                className={`card card-hover overflow-hidden animate-in delay-${Math.min(i + 1, 5) as 1 | 2 | 3 | 4 | 5}`}
               >
-                {/* Teal left border accent */}
-                <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl bg-gradient-to-b from-teal to-cyan" />
+                {/* Top accent strip */}
+                <div className="h-1 bg-sky-500 w-full" />
 
-                <div className="flex items-start justify-between flex-wrap gap-3 mb-4">
-                  <div>
-                    <h2 className="text-xl font-bold text-white">{rx.diagnosis}</h2>
-                    <div className="flex items-center gap-4 mt-1 flex-wrap">
-                      <div className="flex items-center gap-1.5 text-sm text-slate-400">
-                        <User size={13} className="text-slate-500" />
-                        <span>{rx.doctorName}</span>
+                <div className="p-5">
+                  {/* Header row */}
+                  <div className="flex items-start justify-between gap-3 mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center flex-shrink-0">
+                        <FileText size={16} className="text-sky-600" />
                       </div>
-                      <div className="flex items-center gap-1.5 text-sm text-slate-400">
-                        <Calendar size={13} className="text-slate-500" />
-                        <span>{rx.dateIssued}</span>
+                      <div>
+                        <h2 className="font-semibold text-slate-900">{rx.diagnosis}</h2>
+                        <div className="flex items-center gap-4 mt-0.5 flex-wrap">
+                          <span className="text-xs text-slate-500 flex items-center gap-1">
+                            <User size={11} />{rx.doctorName}
+                          </span>
+                          <span className="text-xs text-slate-500 flex items-center gap-1">
+                            <Calendar size={11} />{rx.dateIssued}
+                          </span>
+                        </div>
                       </div>
                     </div>
+                    <span className="badge badge-blue flex-shrink-0">Prescription</span>
                   </div>
-                  <span className="px-3 py-1 rounded-full bg-teal/10 border border-teal/20 text-teal text-xs font-medium">
-                    Prescription
-                  </span>
-                </div>
 
-                {/* Medications */}
-                <div className="mb-4">
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Medications</p>
-                  <div className="flex flex-wrap gap-2">
-                    {rx.medications.map((med) => (
-                      <span key={med} className="px-3 py-1 rounded-full bg-white/5 border border-white/8 text-sm text-slate-200">
-                        {med}
-                      </span>
-                    ))}
+                  {/* Medications */}
+                  <div className="mb-3">
+                    <p className="section-label mb-2 flex items-center gap-1.5">
+                      <Pill size={11} />Medications
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {rx.medications.map(med => (
+                        <span key={med} className="px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700">
+                          {med}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                {/* Notes */}
-                {rx.notes && (
-                  <div className="bg-white/3 rounded-xl p-3 border border-white/5">
-                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Doctor&apos;s Notes</p>
-                    <p className="text-sm text-slate-400 italic leading-relaxed">{rx.notes}</p>
-                  </div>
-                )}
+                  {/* Notes */}
+                  {rx.notes && (
+                    <div className="bg-amber-50 border border-amber-100 rounded-lg px-4 py-3">
+                      <p className="section-label mb-1 flex items-center gap-1.5 text-amber-700">
+                        <StickyNote size={11} />Doctor&apos;s Notes
+                      </p>
+                      <p className="text-sm text-slate-600 leading-relaxed italic">{rx.notes}</p>
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   )
 }

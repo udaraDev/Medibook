@@ -23,6 +23,15 @@ router.get('/:id/queue', authenticate, requireRole('doctor'), async (req, res, n
   }
 });
 
+// All upcoming open sessions for booking.
+router.get('/upcoming', authenticate, async (req, res, next) => {
+  try {
+    res.json(await scheduleService.listAllUpcoming());
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/:id', authenticate, async (req, res, next) => {
   try {
     const session = await Session.findByPk(Number(req.params.id), {

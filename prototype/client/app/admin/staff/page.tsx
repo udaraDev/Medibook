@@ -1,43 +1,53 @@
 'use client'
 
-import Navbar from '@/components/navbar'
+import AppShell from '@/components/app-shell'
 import { useState, useEffect } from 'react'
-import { Users, Stethoscope, Shield, CheckCircle } from 'lucide-react'
+import { Stethoscope, Shield, CheckCircle2, Plus, X } from 'lucide-react'
 import api, { errMsg } from '@/lib/api'
 
-type NewStaff = {
-  name: string; email: string; password: string; role: 'doctor' | 'admin' | '';
-  specialty: string; regNo: string; fee: string;
-}
+type NewStaff = { name: string; email: string; password: string; role: 'doctor' | 'admin' | ''; specialty: string; registrationNo: string; consultationFee: string }
+type Errs     = Partial<Record<keyof NewStaff, string>>
 
-type StaffErrors = Partial<Record<keyof NewStaff, string>>
+const EMPTY: NewStaff = { name: '', email: '', password: '', role: '', specialty: '', registrationNo: '', consultationFee: '' }
 
 export default function AdminStaffPage() {
-  const [form, setForm] = useState<NewStaff>({ name: '', email: '', password: '', role: '', specialty: '', regNo: '', fee: '' })
-  const [errors, setErrors] = useState<StaffErrors>({})
-  const [successMsg, setSuccessMsg] = useState<string | null>(null)
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
-  
+  const [staff, setStaff]     = useState<any[]>([])
+  const [form, setForm]       = useState<NewStaff>(EMPTY)
+  const [errors, setErrors]   = useState<Errs>({})
+  const [toast, setToast]     = useState<string | null>(null)
+  const [showForm, setShowForm] = useState(false)
   const [user, setUser] = useState<{name: string, role: string} | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     const auth = localStorage.getItem('medibook_auth')
     if (auth) setUser(JSON.parse(auth).user)
+    loadStaff()
   }, [])
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
-    if (errors[e.target.name as keyof NewStaff]) setErrors(prev => { const n = { ...prev }; delete n[e.target.name as keyof NewStaff]; return n })
+  const loadStaff = async () => {
+    try {
+      const { data } = await api.get('/admin/staff')
+      setStaff(data)
+    } catch (err) {
+      setError(errMsg(err))
+    }
   }
 
-  const validate = (): StaffErrors => {
-    const e: StaffErrors = {}
-    if (!form.name.trim()) e.name = 'Name is required.'
-    if (!form.email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) e.email = 'Enter a valid email.'
-    if (form.password.length < 8) e.password = 'Min 8 characters.'
-    if (!form.role) e.role = 'Select a role.'
-    if (form.role === 'doctor' && !form.specialty.trim()) e.specialty = 'Specialty is required for doctors.'
-    if (form.role === 'doctor' && !form.regNo.trim()) e.regNo = 'Registration number required.'
+  const change = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const k = e.target.name as keyof NewStaff
+    setForm(p => ({ ...p, [k]: e.target.value }))
+    if (errors[k]) setErrors(p => { const n = { ...p }; delete n[k]; return n })
+  }
+
+  const validate = (): Errs => {
+    const e: Errs = {}
+    if (!form.name.trim())                              e.name     = 'Name is required.'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email   = 'Valid email required.'
+    if (form.password.length < 8)                       e.password = 'Min 8 characters.'
+    if (!form.role)                                     e.role     = 'Select a role.'
+    if (form.role === 'doctor' && !form.specialty.trim()) e.specialty = 'Specialty required.'
+    if (form.role === 'doctor' && !form.registrationNo.trim())   e.registrationNo    = 'Reg. No. required.'
     return e
   }
 
@@ -46,112 +56,161 @@ export default function AdminStaffPage() {
     const errs = validate()
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
-
-    setErrorMsg(null)
-    setSuccessMsg(null)
+    
     try {
-      const payload: any = { ...form }
-      if (payload.role !== 'doctor') {
-        delete payload.specialty
-        delete payload.regNo
-        delete payload.fee
-      } else {
-        payload.registrationNo = payload.regNo
-        payload.consultationFee = payload.fee ? Number(payload.fee) : 0
-      }
-      
-      const { data } = await api.post('/admin/staff', payload)
-      setSuccessMsg(`${data.role === 'doctor' ? 'Doctor' : 'Admin'} account created for ${data.name}.`)
-      setForm({ name: '', email: '', password: '', role: '', specialty: '', regNo: '', fee: '' })
-      setTimeout(() => setSuccessMsg(null), 4000)
+      await api.post('/admin/staff', {
+        ...form,
+        consultationFee: form.role === 'doctor' && form.consultationFee ? Number(form.consultationFee) : undefined
+      })
+      setForm(EMPTY)
+      setShowForm(false)
+      setToast(`Account created for ${form.name}`)
+      setTimeout(() => setToast(null), 3000)
+      loadStaff()
     } catch (err) {
-      setErrorMsg(errMsg(err))
+      setError(errMsg(err))
+    }
+  }
+
+  const doDeactivate = async (id: number) => {
+    try {
+      await api.patch(`/admin/staff/${id}/deactivate`)
+      setStaff(p => p.map(s => s.id === id ? { ...s, active: false } : s))
+    } catch (err) {
+      setError(errMsg(err))
     }
   }
 
   return (
-    <div className="min-h-screen bg-navy">
-      <Navbar role={user?.role || 'admin'} userName={user?.name || 'Loading...'} />
-
-      {successMsg && (
-        <div className="fixed top-20 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-teal/90 text-white text-sm font-medium shadow-lg animate-fade-in">
-          <CheckCircle size={16} />
-          {successMsg}
-        </div>
-      )}
-      
-      {errorMsg && (
-        <div className="fixed top-20 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/90 text-white text-sm font-medium shadow-lg animate-fade-in">
-          {errorMsg}
+    <AppShell role="admin" userName={user?.name || 'Loading...'} pageTitle="Manage Staff">
+      {toast && (
+        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg bg-slate-900 text-white text-sm font-medium shadow-lg animate-in">
+          <CheckCircle2 size={14} className="text-green-400" /> {toast}
         </div>
       )}
 
-      <main className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex items-center gap-3 mb-8 animate-fade-in">
-          <div className="w-10 h-10 rounded-xl gradient-teal flex items-center justify-center">
-            <Users size={20} className="text-white" />
-          </div>
+      <div className="p-6 max-w-6xl mx-auto">
+        {error && <div className="mb-4 p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100">{error}</div>}
+
+        <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-white">Manage Staff</h1>
-            <p className="text-slate-400 text-sm">Create staff accounts for the clinic</p>
+            <h1 className="page-title">Manage Staff</h1>
+            <p className="text-sm text-slate-500 mt-0.5">{staff.filter(s => s.active).length} active members</p>
           </div>
+          <button onClick={() => setShowForm(v => !v)} className="btn-primary">
+            <Plus size={14} /> Add Staff
+          </button>
         </div>
 
-        {/* Create Form */}
-        <div className="glass rounded-2xl p-6 border border-white/8 mb-8 animate-fade-in">
-          <h2 className="text-lg font-semibold text-white mb-5">Create Staff Account</h2>
-          <form onSubmit={handleCreate} noValidate>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-              {([['name', 'Full Name', 'text', 'Jane Doe'], ['email', 'Email', 'email', 'jane@clinic.com'], ['password', 'Password', 'password', 'Min 8 characters']] as const).map(([name, label, type, placeholder]) => (
-                <div key={name} className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-400 uppercase tracking-wider">{label}</label>
-                  <input type={type} name={name} value={form[name]} onChange={handleChange} placeholder={placeholder}
-                    className={`input-field ${errors[name] ? 'border-red-500/60' : ''}`} />
-                  {errors[name] && <p className="text-xs text-red-400">{errors[name]}</p>}
-                </div>
-              ))}
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-400 uppercase tracking-wider">Role</label>
-                <select name="role" value={form.role} onChange={handleChange}
-                  className={`input-field ${errors.role ? 'border-red-500/60' : ''}`}>
-                  <option value="">Select role...</option>
-                  <option value="doctor">Doctor</option>
-                  <option value="admin">Admin</option>
-                </select>
-                {errors.role && <p className="text-xs text-red-400">{errors.role}</p>}
-              </div>
-
-              {/* Doctor-specific fields */}
-              {form.role === 'doctor' && (
-                <>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-400 uppercase tracking-wider">Specialty</label>
-                    <input type="text" name="specialty" value={form.specialty} onChange={handleChange} placeholder="e.g. Cardiology"
-                      className={`input-field ${errors.specialty ? 'border-red-500/60' : ''}`} />
-                    {errors.specialty && <p className="text-xs text-red-400">{errors.specialty}</p>}
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-400 uppercase tracking-wider">Registration No.</label>
-                    <input type="text" name="regNo" value={form.regNo} onChange={handleChange} placeholder="e.g. MD-2099"
-                      className={`input-field ${errors.regNo ? 'border-red-500/60' : ''}`} />
-                    {errors.regNo && <p className="text-xs text-red-400">{errors.regNo}</p>}
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-400 uppercase tracking-wider">Consultation Fee ($)</label>
-                    <input type="number" name="fee" value={form.fee} onChange={handleChange} placeholder="e.g. 150" min={0}
-                      className="input-field" />
-                  </div>
-                </>
-              )}
+        {/* Create form */}
+        {showForm && (
+          <div className="card p-6 mb-6 animate-in border-t-4 border-sky-500">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="font-semibold text-slate-800">Create Staff Account</h2>
+              <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600"><X size={16} /></button>
             </div>
 
-            <button type="submit" className="gradient-teal text-white font-semibold px-6 py-2.5 rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-transform teal-glow-sm text-sm">
-              Create Account
-            </button>
-          </form>
+            <form onSubmit={handleCreate} noValidate>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-5">
+                {([['name', 'Full Name', 'text', 'Jane Doe'], ['email', 'Email', 'email', 'jane@clinic.com'], ['password', 'Password', 'password', 'Min 8 characters']] as const).map(([k, label, type, ph]) => (
+                  <div key={k}>
+                    <label className="block text-xs font-medium text-slate-600 mb-1.5">{label}</label>
+                    <input type={type} name={k} value={form[k as keyof NewStaff]} onChange={change} placeholder={ph}
+                      className={`field-input ${errors[k as keyof NewStaff] ? 'error' : ''}`} />
+                    {errors[k as keyof NewStaff] && <p className="text-xs text-red-500 mt-1">{errors[k as keyof NewStaff]}</p>}
+                  </div>
+                ))}
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1.5">Role</label>
+                  <select name="role" value={form.role} onChange={change} className={`field-input ${errors.role ? 'error' : ''}`}>
+                    <option value="">Select role...</option>
+                    <option value="doctor">Doctor</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                  {errors.role && <p className="text-xs text-red-500 mt-1">{errors.role}</p>}
+                </div>
+
+                {form.role === 'doctor' && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1.5">Specialty</label>
+                      <input name="specialty" value={form.specialty} onChange={change} placeholder="e.g. Cardiology"
+                        className={`field-input ${errors.specialty ? 'error' : ''}`} />
+                      {errors.specialty && <p className="text-xs text-red-500 mt-1">{errors.specialty}</p>}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1.5">Registration No.</label>
+                      <input name="registrationNo" value={form.registrationNo} onChange={change} placeholder="e.g. MD-2099"
+                        className={`field-input ${errors.registrationNo ? 'error' : ''}`} />
+                      {errors.registrationNo && <p className="text-xs text-red-500 mt-1">{errors.registrationNo}</p>}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1.5">Consultation Fee ($)</label>
+                      <input type="number" name="consultationFee" value={form.consultationFee} onChange={change} placeholder="e.g. 150" min={0}
+                        className="field-input" />
+                    </div>
+                  </>
+                )}
+              </div>
+              <button type="submit" className="btn-primary">Create Account</button>
+            </form>
+          </div>
+        )}
+
+        {/* Staff table */}
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-left">
+                  {['Name', 'Email', 'Role', 'Specialty', 'Reg No.', 'Status', 'Action'].map(h => (
+                    <th key={h} className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {staff.map((m, i) => (
+                  <tr key={m.id} className={`hover:bg-slate-50/70 transition-colors animate-in delay-${Math.min(i + 1, 5) as 1 | 2 | 3 | 4 | 5}`}>
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${m.role === 'doctor' ? 'bg-sky-50 border border-sky-100' : 'bg-violet-50 border border-violet-100'}`}>
+                          {m.role === 'doctor'
+                            ? <Stethoscope size={14} className="text-sky-600" />
+                            : <Shield size={14} className="text-violet-600" />
+                          }
+                        </div>
+                        <span className="font-medium text-slate-900">{m.name}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-500">{m.email}</td>
+                    <td className="px-4 py-3.5">
+                      <span className={`badge ${m.role === 'doctor' ? 'badge-blue' : 'badge-slate'}`}>{m.role}</span>
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-500 text-xs">{m.specialty ?? '—'}</td>
+                    <td className="px-4 py-3.5 text-slate-500 text-xs">{m.registrationNo ?? '—'}</td>
+                    <td className="px-4 py-3.5">
+                      <span className={`badge ${m.active ? 'badge-green' : 'badge-slate'}`}>
+                        {m.active ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      {m.active && m.role !== 'admin' && (
+                        <button
+                          onClick={() => doDeactivate(m.id)}
+                          className="text-xs font-medium px-2.5 py-1.5 rounded-lg border transition-colors text-red-600 bg-red-50 border-red-200 hover:bg-red-100"
+                        >
+                          Deactivate
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   )
 }

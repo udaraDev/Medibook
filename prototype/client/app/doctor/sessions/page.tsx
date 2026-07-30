@@ -2,126 +2,116 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import Navbar from '@/components/navbar'
-import { Stethoscope, Calendar, Clock, Users, ChevronRight } from 'lucide-react'
+import AppShell from '@/components/app-shell'
+import { Calendar, Clock, Users, ChevronRight, TrendingUp } from 'lucide-react'
 import api, { errMsg } from '@/lib/api'
-
-const STATUS_STYLES = {
-  open: 'bg-teal/15 text-teal border-teal/20 shadow-[0_0_8px_rgba(20,184,166,0.2)]',
-  cancelled: 'bg-slate-500/15 text-slate-400 border-slate-500/20',
-}
 
 export default function DoctorSessionsPage() {
   const [sessions, setSessions] = useState<any[]>([])
+  const [user, setUser] = useState<{name: string, role: string} | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [user, setUser] = useState<{name: string, role: string, specialty?: string} | null>(null)
 
   useEffect(() => {
     const auth = localStorage.getItem('medibook_auth')
     if (auth) setUser(JSON.parse(auth).user)
-
+    
     api.get('/sessions/mine')
-      .then(({ data }) => setSessions(data))
+      .then(res => setSessions(res.data))
       .catch(err => setError(errMsg(err)))
   }, [])
 
-  return (
-    <div className="min-h-screen bg-navy">
-      <Navbar role={user?.role || 'doctor'} userName={user?.name || 'Loading...'} />
+  const open = sessions.filter(s => s.status === 'open').length
 
-      <main className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  return (
+    <AppShell role="doctor" userName={user?.name || 'Loading...'} pageTitle="My Sessions">
+      <div className="p-6 max-w-5xl mx-auto">
+        {error && <div className="mb-4 p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100">{error}</div>}
         {/* Header */}
-        <div className="flex items-center gap-3 mb-8 animate-fade-in">
-          <div className="w-10 h-10 rounded-xl gradient-teal flex items-center justify-center">
-            <Stethoscope size={20} className="text-white" />
-          </div>
+        <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-white">My Sessions</h1>
-            <p className="text-slate-400 text-sm">{sessions.filter(s => s.status === 'open').length} active sessions</p>
+            <h1 className="page-title">My Sessions</h1>
+            <p className="text-sm text-slate-500 mt-0.5">{open} active session{open !== 1 ? 's' : ''}</p>
           </div>
         </div>
 
-        {error && (
-          <div className="p-3 mb-6 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-sm animate-fade-in">
-            {error}
-          </div>
-        )}
+        {/* Summary strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-7">
+          {[
+            { label: 'Total sessions',   value: String(sessions.length) },
+            { label: 'Open',             value: String(open) },
+            { label: 'Total booked',     value: String(sessions.reduce((s, c) => s + (c.capacity - c.availableSlots), 0)) },
+            { label: 'Total capacity',   value: String(sessions.reduce((s, c) => s + c.capacity, 0)) },
+          ].map(s => (
+            <div key={s.label} className="card p-4">
+              <p className="text-xl font-bold text-slate-900">{s.value}</p>
+              <p className="text-xs text-slate-500 mt-0.5">{s.label}</p>
+            </div>
+          ))}
+        </div>
 
         {sessions.length === 0 ? (
-          <div className="text-center py-20 text-slate-500">
-            <Stethoscope size={48} className="mx-auto mb-4 opacity-30" />
-            <p>No sessions scheduled yet.</p>
+          <div className="card p-14 text-center">
+            <Users size={36} className="mx-auto mb-3 text-slate-300" />
+            <p className="text-slate-500 text-sm">No sessions scheduled yet.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="space-y-3">
             {sessions.map((session, i) => {
-              const booked = session.capacity - session.availableSlots
-              const utilPct = Math.round((booked / session.capacity) * 100)
+              const bookedCount = session.capacity - session.availableSlots
+              const pct = Math.round((bookedCount / session.capacity) * 100)
+              const barColor = pct >= 80 ? 'bg-green-500' : pct >= 50 ? 'bg-amber-400' : 'bg-sky-500'
+
               return (
                 <div
                   key={session.id}
-                  className={`glass rounded-2xl p-6 border border-white/8 card-hover animate-fade-in-up stagger-${Math.min(i + 1, 5)}`}
+                  className={`card card-hover p-5 animate-in delay-${Math.min(i + 1, 5) as 1 | 2 | 3 | 4 | 5}`}
                 >
-                  <div className="flex items-start justify-between mb-5">
-                    <div>
-                      <h3 className="font-semibold text-white">{user?.name || 'Doctor'}</h3>
-                    </div>
-                    <span className={`flex items-center px-2.5 py-1 rounded-full border text-xs font-semibold capitalize ${STATUS_STYLES[session.status as keyof typeof STATUS_STYLES] || STATUS_STYLES.cancelled}`}>
-                      {session.status}
-                    </span>
-                  </div>
+                  <div className="flex items-start gap-4 flex-wrap">
+                    {/* Info */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1 flex-wrap">
+                        <span className="font-semibold text-slate-900">{user?.name || 'Doctor'}</span>
+                        <span className={`badge ${session.status === 'open' ? 'badge-blue' : 'badge-slate'}`}>
+                          {session.status === 'open' ? 'Open' : 'Cancelled'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-sky-600 font-medium mb-3">Session #{session.id}</p>
 
-                  <div className="space-y-2.5 mb-5">
-                    <div className="flex items-center gap-2 text-sm text-slate-400">
-                      <Calendar size={14} className="text-slate-500" />
-                      <span>{session.date}</span>
+                      <div className="flex flex-wrap gap-4 text-xs text-slate-500">
+                        <span className="flex items-center gap-1.5"><Calendar size={12} />{session.date}</span>
+                        <span className="flex items-center gap-1.5"><Clock size={12} />{session.startTime} — {session.endTime}</span>
+                        <span className="flex items-center gap-1.5"><Users size={12} />{bookedCount} / {session.capacity} patients</span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-slate-400">
-                      <Clock size={14} className="text-slate-500" />
-                      <span>{session.startTime} — {session.endTime}</span>
+
+                    {/* Capacity */}
+                    <div className="w-32 flex-shrink-0">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-xs text-slate-400 flex items-center gap-1"><TrendingUp size={10} />Fill rate</span>
+                        <span className="text-xs font-semibold text-slate-700">{pct}%</span>
+                      </div>
+                      <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div className={`h-full rounded-full ${barColor} transition-all`} style={{ width: `${pct}%` }} />
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-slate-400">
-                      <Users size={14} className="text-slate-500" />
-                      <span>{booked} / {session.capacity} slots booked</span>
+
+                    {/* Action */}
+                    <div className="flex-shrink-0 self-center">
+                      {session.status === 'open' ? (
+                        <Link href={`/doctor/sessions/queue?id=${session.id}`} className="btn-primary text-xs py-1.5 px-3 whitespace-nowrap">
+                          Manage Queue
+                        </Link>
+                      ) : (
+                        <span className="text-xs text-slate-400 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">Cancelled</span>
+                      )}
                     </div>
                   </div>
-
-                  {/* Progress Bar */}
-                  <div className="mb-5">
-                    <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
-                      <span>Capacity</span>
-                      <span className="text-teal font-medium">{utilPct}%</span>
-                    </div>
-                    <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{
-                          width: `${utilPct}%`,
-                          background: utilPct > 80 ? '#ef4444' : utilPct > 50 ? '#f59e0b' : 'linear-gradient(90deg, #14b8a6, #06b6d4)',
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {session.status === 'open' ? (
-                    <Link
-                      href={`/doctor/sessions/${session.id}`}
-                      className="flex items-center justify-center gap-2 w-full gradient-teal text-white font-medium py-2.5 rounded-xl hover:scale-[1.02] transition-transform text-sm teal-glow-sm"
-                    >
-                      View Queue
-                      <ChevronRight size={14} />
-                    </Link>
-                  ) : (
-                    <div className="flex items-center justify-center py-2.5 rounded-xl bg-white/5 text-slate-500 text-sm">
-                      Session Cancelled
-                    </div>
-                  )}
                 </div>
               )
             })}
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   )
 }

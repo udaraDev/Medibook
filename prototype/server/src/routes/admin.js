@@ -41,6 +41,14 @@ router.patch('/sessions/:id/cancel', async (req, res, next) => {
   }
 });
 
+router.get('/staff', async (req, res, next) => {
+  try {
+    res.json(await authService.listStaff());
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post(
   '/staff',
   body('name').trim().notEmpty().withMessage('Name is required'),
