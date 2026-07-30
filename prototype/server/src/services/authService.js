@@ -59,9 +59,17 @@ async function deactivateUser(id) {
   return publicUser(user);
 }
 
+async function listStaff() {
+  const staff = await User.findAll({
+    where: { role: ['doctor', 'admin'] },
+    order: [['createdAt', 'DESC']]
+  });
+  return staff.map(publicUser);
+}
+
 function publicUser(user) {
   const { id, name, email, phone, role, specialty, consultationFee, active } = user;
   return { id, name, email, phone, role, specialty, consultationFee, active };
 }
 
-module.exports = { registerPatient, login, createStaff, deactivateUser, publicUser };
+module.exports = { registerPatient, login, createStaff, deactivateUser, listStaff, publicUser };

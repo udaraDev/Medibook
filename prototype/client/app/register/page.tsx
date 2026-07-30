@@ -2,65 +2,49 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { Activity, Eye, EyeOff, CheckCircle } from 'lucide-react'
+import { Activity, ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react'
 import api, { errMsg } from '@/lib/api'
 
-interface FormData {
-  fullName: string
-  email: string
-  password: string
-  confirmPassword: string
-  phone: string
-  dob: string
-}
-
-interface FormErrors {
-  fullName?: string
-  email?: string
-  password?: string
-  confirmPassword?: string
-  phone?: string
-  dob?: string
-}
+type FormData = { name: string; email: string; password: string; confirm: string; role: string }
+type Errors   = Partial<Record<keyof FormData, string>>
 
 export default function RegisterPage() {
-  const [form, setForm] = useState<FormData>({
-    fullName: '', email: '', password: '', confirmPassword: '', phone: '', dob: '',
-  })
-  const [errors, setErrors] = useState<FormErrors>({})
-  const [showPass, setShowPass] = useState(false)
-  const [showConfirm, setShowConfirm] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+  const [form, setForm]     = useState<FormData>({ name: '', email: '', password: '', confirm: '', role: '' })
+  const [errors, setErrors] = useState<Errors>({})
+  const [done, setDone]     = useState(false)
   const [loading, setLoading] = useState(false)
-  const [apiError, setApiError] = useState('')
+  const [apiError, setApiError] = useState<string | null>(null)
 
-  const validate = (): FormErrors => {
-    const e: FormErrors = {}
-    if (!form.fullName.trim()) e.fullName = 'Full name is required.'
-    if (!form.email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) e.email = 'Enter a valid email address.'
-    if (form.password.length < 8) e.password = 'Password must be at least 8 characters.'
-    if (form.confirmPassword !== form.password) e.confirmPassword = 'Passwords do not match.'
-    if (!form.phone.match(/^\+?[\d\s\-()]{7,15}$/)) e.phone = 'Enter a valid phone number.'
-    if (!form.dob) e.dob = 'Date of birth is required.'
+  const set = (k: keyof FormData) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    setForm(p => ({ ...p, [k]: e.target.value }))
+    if (errors[k]) setErrors(p => { const n = { ...p }; delete n[k]; return n })
+  }
+
+  const validate = (): Errors => {
+    const e: Errors = {}
+    if (!form.name.trim())                                     e.name     = 'Full name is required.'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))      e.email    = 'Enter a valid email.'
+    if (form.password.length < 8)                              e.password = 'Minimum 8 characters.'
+    if (form.password !== form.confirm)                        e.confirm  = 'Passwords do not match.'
+    if (!form.role)                                            e.role     = 'Please select a role.'
     return e
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setApiError(null)
     const errs = validate()
     setErrors(errs)
     if (Object.keys(errs).length === 0) {
-      setApiError('')
       setLoading(true)
       try {
         await api.post('/auth/register', {
-          name: form.fullName,
+          name: form.name,
           email: form.email,
           password: form.password,
-          phone: form.phone,
-          dob: form.dob
+          role: form.role,
         })
-        setSubmitted(true)
+        setDone(true)
       } catch (err) {
         setApiError(errMsg(err))
       } finally {
@@ -69,125 +53,120 @@ export default function RegisterPage() {
     }
   }
 
-  const handleChange = (field: keyof FormData) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm(prev => ({ ...prev, [field]: e.target.value }))
-    if (errors[field]) setErrors(prev => ({ ...prev, [field]: undefined }))
-  }
-
-  const fields = [
-    { key: 'fullName' as const, label: 'Full Name', type: 'text', placeholder: 'Jane Doe' },
-    { key: 'email' as const, label: 'Email Address', type: 'email', placeholder: 'jane@example.com' },
-    { key: 'phone' as const, label: 'Phone Number', type: 'tel', placeholder: '+1 555 000 0000' },
-    { key: 'dob' as const, label: 'Date of Birth', type: 'date', placeholder: '' },
-  ]
-
-  if (submitted) {
-    return (
-      <div className="min-h-screen bg-navy flex items-center justify-center px-4">
-        <div className="glass-strong rounded-2xl p-10 max-w-sm w-full text-center animate-fade-in">
-          <CheckCircle size={48} className="text-teal mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-white mb-2">Account Created!</h2>
-          <p className="text-slate-400 text-sm mb-6">Welcome to MediBook, {form.fullName}. You can now log in.</p>
-          <Link href="/" className="block w-full gradient-teal text-white font-semibold py-3 rounded-xl text-center hover:scale-[1.02] transition-transform">
-            Go to Login
-          </Link>
+  if (done) return (
+    <div className="auth-bg min-h-screen flex items-center justify-center p-6">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/20 p-10 max-w-sm w-full text-center">
+        <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
+          <CheckCircle2 size={24} className="text-green-600" />
         </div>
+        <h2 className="text-lg font-semibold text-slate-900 mb-1">Account created!</h2>
+        <p className="text-slate-500 text-sm mb-6">
+          Your <span className="font-medium text-slate-700 capitalize">{form.role}</span> account is ready.
+        </p>
+        <Link href="/" className="btn-primary w-full">
+          Go to Login <ArrowRight size={14} />
+        </Link>
       </div>
-    )
-  }
+    </div>
+  )
 
   return (
-    <div className="min-h-screen bg-navy relative overflow-hidden flex items-center justify-center px-4 py-12">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-64 bg-teal/5 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="relative w-full max-w-md glass-strong rounded-2xl p-8 animate-fade-in">
+    <div className="auth-bg min-h-screen flex items-center justify-center p-6">
+      <div className="w-full max-w-sm">
         {/* Brand */}
-        <div className="text-center mb-7">
-          <Link href="/" className="inline-flex items-center justify-center w-12 h-12 rounded-xl gradient-teal mb-3 teal-glow">
-            <Activity size={22} className="text-white" />
-          </Link>
-          <h1 className="text-xl font-bold text-white">MediBook</h1>
-          <p className="text-slate-400 text-sm mt-1">Create your patient account</p>
+        <div className="flex items-center gap-2 mb-7">
+          <div className="w-7 h-7 rounded-lg bg-sky-500 flex items-center justify-center">
+            <Activity size={14} className="text-white" />
+          </div>
+          <span className="text-white font-semibold tracking-tight">MediBook</span>
         </div>
 
-        {/* Progress hint */}
-        <div className="flex items-center gap-2 mb-6">
-          <div className="flex-1 h-1 rounded-full bg-teal" />
-          <span className="text-xs text-teal font-medium">Personal Details</span>
-          <div className="flex-1 h-1 rounded-full bg-white/10" />
-          <span className="text-xs text-slate-500">Verification</span>
-          <div className="flex-1 h-1 rounded-full bg-white/10" />
-          <span className="text-xs text-slate-500">Done</span>
-        </div>
+        <div className="bg-white rounded-xl border border-slate-200/80 shadow-xl shadow-slate-900/20 p-8">
+          <h2 className="text-xl font-semibold text-slate-900 mb-1">Create an account</h2>
+          <p className="text-slate-500 text-sm mb-7">Join MediBook to get started</p>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          {fields.map(({ key, label, type, placeholder }) => (
-            <div key={key} className="space-y-1.5">
-              <label htmlFor={key} className="text-xs font-medium text-slate-400 uppercase tracking-wider">{label}</label>
-              <input
-                id={key}
-                type={type}
-                value={form[key]}
-                onChange={handleChange(key)}
-                placeholder={placeholder}
-                className={`input-field ${errors[key] ? 'border-red-500/60 focus:border-red-500/80' : ''}`}
-              />
-              {errors[key] && <p className="text-xs text-red-400 mt-1">{errors[key]}</p>}
+          {apiError && (
+            <div className="p-3 mb-6 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100">
+              {apiError}
             </div>
-          ))}
+          )}
 
-          {/* Password */}
-          <div className="space-y-1.5">
-            <label htmlFor="password" className="text-xs font-medium text-slate-400 uppercase tracking-wider">Password</label>
-            <div className="relative">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">Full Name</label>
               <input
-                id="password"
-                type={showPass ? 'text' : 'password'}
+                value={form.name}
+                onChange={set('name')}
+                placeholder="Jane Doe"
+                className={`field-input ${errors.name ? 'error' : ''}`}
+              />
+              {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">Email</label>
+              <input
+                type="email"
+                value={form.email}
+                onChange={set('email')}
+                placeholder="you@clinic.com"
+                className={`field-input ${errors.email ? 'error' : ''}`}
+              />
+              {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">I am a</label>
+              <select
+                value={form.role}
+                onChange={set('role')}
+                className={`field-input ${errors.role ? 'error' : ''}`}
+              >
+                <option value="">Select role...</option>
+                <option value="patient">Patient</option>
+                <option value="doctor">Doctor</option>
+                <option value="admin">Admin</option>
+              </select>
+              {errors.role && <p className="text-xs text-red-500 mt-1">{errors.role}</p>}
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">Password</label>
+              <input
+                type="password"
                 value={form.password}
-                onChange={handleChange('password')}
-                placeholder="Min. 8 characters"
-                className={`input-field pr-11 ${errors.password ? 'border-red-500/60' : ''}`}
+                onChange={set('password')}
+                placeholder="Minimum 8 characters"
+                className={`field-input ${errors.password ? 'error' : ''}`}
               />
-              <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300">
-                {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password}</p>}
             </div>
-            {errors.password && <p className="text-xs text-red-400">{errors.password}</p>}
-          </div>
 
-          {/* Confirm Password */}
-          <div className="space-y-1.5">
-            <label htmlFor="confirmPassword" className="text-xs font-medium text-slate-400 uppercase tracking-wider">Confirm Password</label>
-            <div className="relative">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">Confirm Password</label>
               <input
-                id="confirmPassword"
-                type={showConfirm ? 'text' : 'password'}
-                value={form.confirmPassword}
-                onChange={handleChange('confirmPassword')}
-                placeholder="Repeat your password"
-                className={`input-field pr-11 ${errors.confirmPassword ? 'border-red-500/60' : ''}`}
+                type="password"
+                value={form.confirm}
+                onChange={set('confirm')}
+                placeholder="Re-enter password"
+                className={`field-input ${errors.confirm ? 'error' : ''}`}
               />
-              <button type="button" onClick={() => setShowConfirm(!showConfirm)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300">
-                {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              {errors.confirm && <p className="text-xs text-red-500 mt-1">{errors.confirm}</p>}
             </div>
-            {errors.confirmPassword && <p className="text-xs text-red-400">{errors.confirmPassword}</p>}
-          </div>
 
-          {apiError && <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-sm text-center">{apiError}</div>}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full gradient-teal text-white font-semibold py-3 rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-transform duration-150 teal-glow-sm mt-2 disabled:opacity-50"
-          >
-            {loading ? 'Creating...' : 'Create Account'}
-          </button>
-        </form>
+            <button type="submit" disabled={loading} className="btn-primary w-full mt-1 disabled:opacity-50">
+              {loading ? 'Creating...' : 'Create Account'} 
+              {!loading && <ArrowRight size={14} />}
+            </button>
+          </form>
 
-        <p className="text-center text-sm text-slate-500 mt-5">
-          Already have an account?{' '}
-          <Link href="/" className="text-teal hover:text-teal-400 font-medium transition-colors">Sign in</Link>
-        </p>
+          <p className="text-center text-sm text-slate-500 mt-5">
+            Already have an account?{' '}
+            <Link href="/" className="text-sky-600 font-medium hover:text-sky-700 inline-flex items-center gap-1">
+              <ArrowLeft size={12} /> Sign in
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   )
