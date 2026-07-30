@@ -1,9 +1,9 @@
 # MediBook deployment (Assessment 1 report, Figure 3): three containers on an
-# internal network. Only nginx (:8080) and the MailHog UI (:8025) are exposed;
+# internal network. Only nginx (:8081) and the MailHog UI (:8025) are exposed;
 # MySQL is reachable solely from the API container.
 #
 #   docker compose up --build
-#   app:    http://localhost:8080
+#   app:    http://localhost:8081
 #   emails: http://localhost:8025  (MailHog inbox)
 
 services:
@@ -30,6 +30,7 @@ services:
       JWT_SECRET: change-me-for-the-demo-2f9c1e8b7a
       JWT_EXPIRES_IN: 8h
       CLIENT_ORIGIN: http://localhost:8081
+      NODE_ENV: production
       DB_DIALECT: mysql
       DB_HOST: db
       DB_PORT: 3306
