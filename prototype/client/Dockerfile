@@ -6,7 +6,8 @@ COPY package.json package-lock.json* ./
 RUN npm install
 
 COPY . .
-# The output: 'export' in next.config.mjs will cause this to generate the static files in the /out directory
+# The output: 'export' in next.config.mjs requires NODE_ENV=production to trigger static export
+ENV NODE_ENV=production
 RUN npm run build
 
 # Stage 2: Serve the static files with Nginx
