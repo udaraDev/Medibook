@@ -27,7 +27,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Convert repository name to lowercase for Docker compatibility
       - name: Lowercase image names
         run: |
           echo "WEB_IMAGE=${REGISTRY}/${IMAGE_NAME,,}-web" >> $GITHUB_ENV
@@ -65,21 +64,35 @@ jobs:
     needs: build-and-push
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Copy docker-compose file to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.OCI_HOST }}
+          username: ${{ secrets.OCI_USERNAME }}
+          key: ${{ secrets.OCI_SSH_KEY }}
+          source: "prototype/docker-compose.prod.yml"
+          target: "Medibook"
+
       - name: Deploy to Oracle Cloud
         uses: appleboy/ssh-action@v1.0.3
         env:
           REGISTRY: ghcr.io
           IMAGE_NAME: ${{ github.repository }}
+          CR_PAT: ${{ secrets.GITHUB_TOKEN }}
         with:
           host: ${{ secrets.OCI_HOST }}
           username: ${{ secrets.OCI_USERNAME }}
           key: ${{ secrets.OCI_SSH_KEY }}
-          envs: REGISTRY,IMAGE_NAME
+          envs: REGISTRY,IMAGE_NAME,CR_PAT
           script: |
             echo "Deploying on Oracle Server..."
             cd Medibook/prototype
-            git fetch --all
-            git reset --hard origin/main
+            
+            # Login to GitHub Container Registry on the server
+            echo $CR_PAT | sudo docker login ghcr.io -u udaraDev --password-stdin
             
             # Export lowercased image names so docker-compose.prod.yml can read them
             export WEB_IMAGE=$REGISTRY/${IMAGE_NAME,,}-web:main
