@@ -63,6 +63,9 @@ jobs:
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -91,15 +94,14 @@ jobs:
             echo "Deploying on Oracle Server..."
             cd Medibook/prototype
             
-            # Login to GitHub Container Registry on the server
+            # Login to GitHub Container Registry as root
             echo $CR_PAT | sudo docker login ghcr.io -u udaraDev --password-stdin
             
-            # Export lowercased image names so docker-compose.prod.yml can read them
             export WEB_IMAGE=$REGISTRY/${IMAGE_NAME,,}-web:main
             export API_IMAGE=$REGISTRY/${IMAGE_NAME,,}-api:main
             
-            # Pull latest images
-            sudo -E docker compose -f docker-compose.prod.yml pull
+            # Pull latest images without -E so sudo uses root's .docker/config.json
+            sudo WEB_IMAGE=$WEB_IMAGE API_IMAGE=$API_IMAGE docker compose -f docker-compose.prod.yml pull
             
             # Restart containers with new images
-            sudo -E docker compose -f docker-compose.prod.yml up -d
+            sudo WEB_IMAGE=$WEB_IMAGE API_IMAGE=$API_IMAGE docker compose -f docker-compose.prod.yml up -d
