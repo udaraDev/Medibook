@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feature/nextjs-frontend
 
 env:
   REGISTRY: ghcr.io
@@ -80,12 +79,11 @@ jobs:
             echo "Deploying on Oracle Server..."
             cd Medibook/prototype
             git fetch --all
-            # Assuming we are on feature/nextjs-frontend for now
-            git reset --hard origin/feature/nextjs-frontend
+            git reset --hard origin/main
             
             # Export lowercased image names so docker-compose.prod.yml can read them
-            export WEB_IMAGE=$REGISTRY/${IMAGE_NAME,,}-web:feature-nextjs-frontend
-            export API_IMAGE=$REGISTRY/${IMAGE_NAME,,}-api:feature-nextjs-frontend
+            export WEB_IMAGE=$REGISTRY/${IMAGE_NAME,,}-web:main
+            export API_IMAGE=$REGISTRY/${IMAGE_NAME,,}-api:main
             
             # Pull latest images
             sudo -E docker compose -f docker-compose.prod.yml pull
