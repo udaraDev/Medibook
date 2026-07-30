@@ -1,0 +1,94 @@
+name: Build and Deploy to Oracle Cloud
+
+on:
+  push:
+    branches:
+      - main
+      - feature/nextjs-frontend
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Convert repository name to lowercase for Docker compatibility
+      - name: Lowercase image names
+        run: |
+          echo "WEB_IMAGE=${REGISTRY}/${IMAGE_NAME,,}-web" >> $GITHUB_ENV
+          echo "API_IMAGE=${REGISTRY}/${IMAGE_NAME,,}-api" >> $GITHUB_ENV
+
+      - name: Extract metadata (tags, labels) for Web
+        id: meta-web
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.WEB_IMAGE }}
+
+      - name: Build and push Web image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./prototype/client
+          push: true
+          tags: ${{ steps.meta-web.outputs.tags }}
+          labels: ${{ steps.meta-web.outputs.labels }}
+
+      - name: Extract metadata (tags, labels) for API
+        id: meta-api
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.API_IMAGE }}
+
+      - name: Build and push API image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./prototype/server
+          push: true
+          tags: ${{ steps.meta-api.outputs.tags }}
+          labels: ${{ steps.meta-api.outputs.labels }}
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to Oracle Cloud
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          REGISTRY: ghcr.io
+          IMAGE_NAME: ${{ github.repository }}
+        with:
+          host: ${{ secrets.OCI_HOST }}
+          username: ${{ secrets.OCI_USERNAME }}
+          key: ${{ secrets.OCI_SSH_KEY }}
+          envs: REGISTRY,IMAGE_NAME
+          script: |
+            echo "Deploying on Oracle Server..."
+            cd Medibook/prototype
+            git fetch --all
+            # Assuming we are on feature/nextjs-frontend for now
+            git reset --hard origin/feature/nextjs-frontend
+            
+            # Export lowercased image names so docker-compose.prod.yml can read them
+            export WEB_IMAGE=$REGISTRY/${IMAGE_NAME,,}-web:feature-nextjs-frontend
+            export API_IMAGE=$REGISTRY/${IMAGE_NAME,,}-api:feature-nextjs-frontend
+            
+            # Pull latest images
+            sudo -E docker compose -f docker-compose.prod.yml pull
+            
+            # Restart containers with new images
+            sudo -E docker compose -f docker-compose.prod.yml up -d
