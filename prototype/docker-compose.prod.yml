@@ -45,7 +45,7 @@ services:
   web:
     image: ${WEB_IMAGE}
     ports:
-      - "8081:80"
+      - "80:80"
     depends_on:
       - api
     restart: unless-stopped
