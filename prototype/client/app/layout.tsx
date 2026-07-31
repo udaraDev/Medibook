@@ -8,7 +8,7 @@ const poppins = Poppins({
 })
 
 export const metadata: Metadata = {
-  title: 'MediBook — Clinic Management',
+  title: 'MediBook',
   description: 'A medical clinic management platform for patients, doctors and admins.',
 }
 
