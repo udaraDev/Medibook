@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /doctor/
+Disallow: /patient/
+Disallow: /dashboard/
+
+Sitemap: https://medibookapp.tech/sitemap.xml
