@@ -118,6 +118,9 @@ jobs:
             echo "Waiting for DB to be ready..."
             sleep 20
 
+            # Remove old api/web containers so compose v1 doesn't recreate them badly
+            sudo docker-compose -f docker-compose.prod.yml rm -sf api web
+
             # Start api
             echo "Starting api..."
             sudo WEB_IMAGE=$WEB_IMAGE API_IMAGE=$API_IMAGE COMPOSE_HTTP_TIMEOUT=200 \
@@ -130,4 +133,13 @@ jobs:
 
             echo "All services started!"
             sudo docker-compose -f docker-compose.prod.yml ps
+
+            # Verify the API is still running after a short settle period
+            sleep 20
+            if [ "$(sudo docker inspect -f '{{.State.Running}}' prototype_api_1)" != "true" ]; then
+              echo "API container is not running!"
+              sudo docker logs prototype_api_1 --tail 50
+              exit 1
+            fi
+            echo "API is healthy."
 
