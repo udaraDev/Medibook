@@ -89,6 +89,7 @@ jobs:
           host: ${{ secrets.OCI_HOST }}
           username: ${{ secrets.OCI_USERNAME }}
           key: ${{ secrets.OCI_SSH_KEY }}
+          command_timeout: 30m
           envs: REGISTRY,IMAGE_NAME,CR_PAT
           script: |
             echo "Deploying on Oracle Server..."
