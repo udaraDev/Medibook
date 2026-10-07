@@ -94,16 +94,40 @@ jobs:
           script: |
             echo "Deploying on Oracle Server..."
             cd Medibook/prototype
-            
+
             # Login to GitHub Container Registry as root
             echo $CR_PAT | sudo docker login ghcr.io -u udaraDev --password-stdin
-            
+
             export WEB_IMAGE=$REGISTRY/${IMAGE_NAME,,}-web:main
             export API_IMAGE=$REGISTRY/${IMAGE_NAME,,}-api:main
             export COMPOSE_HTTP_TIMEOUT=200
-            
-            # Pull latest images without -E so sudo uses root's .docker/config.json
-            sudo WEB_IMAGE=$WEB_IMAGE API_IMAGE=$API_IMAGE COMPOSE_HTTP_TIMEOUT=200 docker-compose -f docker-compose.prod.yml pull
-            
-            # Restart containers with new images
-            sudo WEB_IMAGE=$WEB_IMAGE API_IMAGE=$API_IMAGE COMPOSE_HTTP_TIMEOUT=200 docker-compose -f docker-compose.prod.yml up -d
+
+            # Pull images one at a time to avoid RAM exhaustion on 1GB server
+            echo "Pulling images individually..."
+            sudo docker pull mailhog/mailhog:latest
+            sudo docker pull mysql:8
+            sudo docker pull $API_IMAGE
+            sudo docker pull $WEB_IMAGE
+
+            # Start infrastructure services first
+            echo "Starting db and mailhog..."
+            sudo WEB_IMAGE=$WEB_IMAGE API_IMAGE=$API_IMAGE COMPOSE_HTTP_TIMEOUT=200 \
+              docker-compose -f docker-compose.prod.yml up -d db mailhog
+
+            # Wait for db to be healthy before starting api
+            echo "Waiting for DB to be ready..."
+            sleep 20
+
+            # Start api
+            echo "Starting api..."
+            sudo WEB_IMAGE=$WEB_IMAGE API_IMAGE=$API_IMAGE COMPOSE_HTTP_TIMEOUT=200 \
+              docker-compose -f docker-compose.prod.yml up -d api
+
+            # Finally start web
+            echo "Starting web..."
+            sudo WEB_IMAGE=$WEB_IMAGE API_IMAGE=$API_IMAGE COMPOSE_HTTP_TIMEOUT=200 \
+              docker-compose -f docker-compose.prod.yml up -d web
+
+            echo "All services started!"
+            sudo docker-compose -f docker-compose.prod.yml ps
+
