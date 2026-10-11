@@ -44,24 +44,24 @@ MediBook implements a **Layered Client–Server (N-Tier)** architecture with MVC
 
 ```mermaid
 graph TD
-    Client[Web Browser / Client SPA] -->|HTTPS :443| Nginx[Nginx Reverse Proxy & Static Edge]
+    Client["🌐 Web Browser<br/>(Client SPA)"] -->|"HTTPS :443"| Nginx["🛡️ Nginx Reverse Proxy<br/>& Static Edge"]
     
-    subgraph "Docker Bridge Network (Isolated)"
-        Nginx -->|Static HTML/JS| WebFiles[Static SPA Assets]
-        Nginx -->|Proxy /api/*| API[Node.js 20 Express REST API]
+    subgraph DockerNet ["Docker Bridge Network (Isolated)"]
+        Nginx -->|"Static Files"| WebFiles["📁 Static SPA Assets<br/>(Next.js Export)"]
+        Nginx -->|"Proxy /api/*"| API["⚡ Node.js 20 Express<br/>REST API"]
         
-        API -->|Sequelize Connection Pool| DB[(MySQL 8 Database)]
-        API -.->|Async Non-Blocking SMTP| MailHog[MailHog Mock SMTP Server]
+        API -->|"Connection Pool"| DB[("🗄️ MySQL 8<br/>Database")]
+        API -.->|"Async SMTP"| MailHog["📧 MailHog<br/>Mock SMTP Server"]
     end
 
-    subgraph "Persistent Storage"
-        DB --- MySQLVol[(mysql-data Volume)]
+    subgraph Storage ["Persistent Storage"]
+        DB --- MySQLVol[("💾 mysql-data<br/>Named Volume")]
     end
 
-    classDef edge fill:#1e293b,stroke:#38bdf8,stroke-width:2px,color:#fff;
-    classDef internal fill:#0f172a,stroke:#64748b,stroke-width:1px,color:#fff;
-    class Nginx,Client edge;
-    class API,DB,MailHog,MySQLVol,WebFiles internal;
+    classDef edgeNode fill:#1e293b,stroke:#38bdf8,stroke-width:2px,color:#fff;
+    classDef appNode fill:#0f172a,stroke:#64748b,stroke-width:1.5px,color:#fff;
+    class Client,Nginx edgeNode;
+    class WebFiles,API,DB,MailHog,MySQLVol appNode;
 ```
 
 ---
