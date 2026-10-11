@@ -3,10 +3,11 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   Activity, Calendar, FileText, LayoutDashboard,
   Stethoscope, Users, BarChart3, CalendarPlus,
-  LogOut, Menu, X, ChevronRight,
+  LogOut, Menu, ChevronRight,
 } from 'lucide-react'
 
 type Role = 'patient' | 'doctor' | 'admin'
@@ -51,6 +52,7 @@ interface AppShellProps {
 
 export default function AppShell({ role, userName, pageTitle, breadcrumb, children }: AppShellProps) {
   const pathname = usePathname()
+  const router = useRouter()
   const [mobileOpen, setMobileOpen] = useState(false)
   const navItems = NAV[role]
 
@@ -104,9 +106,9 @@ export default function AppShell({ role, userName, pageTitle, breadcrumb, childr
             <p className="text-white text-[15px] font-medium truncate">{userName}</p>
             <p className="text-slate-500 text-xs capitalize">{role}</p>
           </div>
-          <Link href="/" aria-label="Log out" className="text-slate-400 hover:text-red-400 transition-colors p-2">
+          <button type="button" onClick={() => { localStorage.removeItem('medibook_auth'); router.replace('/') }} aria-label="Log out" className="text-slate-400 hover:text-red-400 transition-colors p-2">
             <LogOut size={18} />
-          </Link>
+          </button>
         </div>
       </div>
     </div>

@@ -28,6 +28,8 @@ async function notify(userId, type, message) {
     message,
   });
 
+  if (process.env.NODE_ENV === 'test') return notification;
+
   setImmediate(async () => {
     try {
       const user = await User.findByPk(userId);
@@ -43,7 +45,9 @@ async function notify(userId, type, message) {
       await notification.update({ status: 'sent', sentAt: new Date() });
     } catch (err) {
       console.error('[email:failed]', err.message);
-      await notification.update({ status: 'failed' }).catch(() => {});
+      await notification.update({ status: 'failed' }).catch((updateError) => {
+        console.error('[notification:status-update-failed]', updateError);
+      });
     }
   });
 

@@ -6,6 +6,7 @@ const { Op } = require('sequelize');
 const { sequelize, Session, Appointment, User } = require('../models');
 const { ApiError } = require('../middleware/errors');
 const notificationService = require('./notificationService');
+const { sessionStart } = require('./scheduleService');
 
 const MAX_RETRIES = 3;
 
@@ -31,6 +32,9 @@ async function book(sessionId, patientId) {
         });
         if (!session || session.status !== 'open') {
           throw new ApiError(404, 'Session not found or no longer open.');
+        }
+        if (sessionStart(session) <= new Date()) {
+          throw new ApiError(409, 'This session has already started.');
         }
 
         const taken = await Appointment.findAll({
@@ -58,12 +62,12 @@ async function book(sessionId, patientId) {
         return created;
       }));
 
-      notificationService.notify(
+      await notificationService.notify(
         patientId,
         'booking_confirmed',
         `Your appointment No. ${appointment.slotNumber} with ${appointment.getDataValue('session').doctor.name} ` +
           `on ${appointment.getDataValue('session').date} at ${appointment.getDataValue('session').startTime} is confirmed.`
-      );
+      ).catch((err) => console.error('[notification:create-failed]', err));
       return appointment;
     } catch (err) {
       // Lost a race for the chosen slot: retry to pick the next free one.
@@ -75,26 +79,38 @@ async function book(sessionId, patientId) {
 }
 
 async function cancel(appointmentId, patientId) {
-  const appointment = await Appointment.findByPk(appointmentId, {
-    include: [{ model: Session, as: 'session', include: [{ model: User, as: 'doctor', attributes: ['name'] }] }],
-  });
-  if (!appointment) throw new ApiError(404, 'Appointment not found.');
-  if (appointment.patientId !== patientId) {
-    throw new ApiError(403, 'You can only cancel your own appointments.');
-  }
-  if (appointment.status !== 'booked') {
-    throw new ApiError(400, `This appointment is already ${appointment.status}.`);
-  }
-  // Releasing the slot: slotNumber -> NULL keeps history without blocking the
-  // slot (NULLs never collide in the unique index).
-  const releasedSlot = appointment.slotNumber;
-  await appointment.update({ status: 'cancelled', slotNumber: null });
+  const { appointment, releasedSlot, session } = await withWriteLock(() => sequelize.transaction(async (transaction) => {
+    const existing = await Appointment.findByPk(appointmentId, { transaction });
+    if (!existing) throw new ApiError(404, 'Appointment not found.');
+    if (existing.patientId !== patientId) throw new ApiError(403, 'You can only cancel your own appointments.');
 
-  notificationService.notify(
+    // Lock the session before the appointment, matching booking's lock order.
+    const session = await Session.findByPk(existing.sessionId, {
+      include: [{ model: User, as: 'doctor', attributes: ['name'] }], transaction,
+      ...(sequelize.getDialect() === 'mysql' ? { lock: transaction.LOCK.UPDATE } : {}),
+    });
+    const appointment = await Appointment.findByPk(appointmentId, {
+      transaction,
+      ...(sequelize.getDialect() === 'mysql' ? { lock: transaction.LOCK.UPDATE } : {}),
+    });
+    if (appointment.status !== 'booked' || session.status !== 'open') {
+      throw new ApiError(400, `This appointment is already ${appointment.status}.`);
+    }
+    const cutoffHours = Number(process.env.CANCELLATION_CUTOFF_HOURS ?? 2);
+    if (sessionStart(session).getTime() - Date.now() < cutoffHours * 60 * 60 * 1000) {
+      throw new ApiError(409, `Appointments must be cancelled at least ${cutoffHours} hours before the session.`);
+    }
+    // NULL releases the unique slot while retaining the appointment history.
+    const releasedSlot = appointment.slotNumber;
+    await appointment.update({ status: 'cancelled', slotNumber: null }, { transaction });
+    return { appointment, releasedSlot, session };
+  }));
+
+  await notificationService.notify(
     patientId,
     'booking_cancelled',
-    `Your appointment No. ${releasedSlot} with ${appointment.session.doctor.name} on ${appointment.session.date} was cancelled.`
-  );
+    `Your appointment No. ${releasedSlot} with ${session.doctor.name} on ${session.date} was cancelled.`
+  ).catch((err) => console.error('[notification:create-failed]', err));
   return appointment;
 }
 

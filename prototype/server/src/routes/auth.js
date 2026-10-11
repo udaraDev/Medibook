@@ -10,12 +10,12 @@ router.post(
   body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters'),
   body('phone').optional().trim(),
   body('dateOfBirth').optional().isISO8601().withMessage('Date of birth must be a date'),
-  body('role').optional().isIn(['patient', 'doctor', 'admin']),
+  body('role').optional().equals('patient').withMessage('Public registration is for patients only'),
   validate,
   async (req, res, next) => {
     try {
-      const { name, email, password, phone, dateOfBirth, role } = req.body;
-      const result = await authService.registerUser({ name, email, password, phone, dateOfBirth, role });
+      const { name, email, password, phone, dateOfBirth } = req.body;
+      const result = await authService.registerUser({ name, email, password, phone, dateOfBirth });
       res.status(201).json(result);
     } catch (err) {
       next(err);

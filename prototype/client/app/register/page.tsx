@@ -5,11 +5,11 @@ import { useState } from 'react'
 import { Activity, ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react'
 import api, { errMsg } from '@/lib/api'
 
-type FormData = { name: string; email: string; password: string; confirm: string; role: string }
+type FormData = { name: string; email: string; password: string; confirm: string }
 type Errors   = Partial<Record<keyof FormData, string>>
 
 export default function RegisterPage() {
-  const [form, setForm]     = useState<FormData>({ name: '', email: '', password: '', confirm: '', role: '' })
+  const [form, setForm]     = useState<FormData>({ name: '', email: '', password: '', confirm: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [done, setDone]     = useState(false)
   const [loading, setLoading] = useState(false)
@@ -26,7 +26,6 @@ export default function RegisterPage() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))      e.email    = 'Enter a valid email.'
     if (form.password.length < 8)                              e.password = 'Minimum 8 characters.'
     if (form.password !== form.confirm)                        e.confirm  = 'Passwords do not match.'
-    if (!form.role)                                            e.role     = 'Please select a role.'
     return e
   }
 
@@ -42,7 +41,6 @@ export default function RegisterPage() {
           name: form.name,
           email: form.email,
           password: form.password,
-          role: form.role,
         })
         setDone(true)
       } catch (err) {
@@ -61,7 +59,7 @@ export default function RegisterPage() {
         </div>
         <h2 className="text-lg font-semibold text-slate-900 mb-1">Account created!</h2>
         <p className="text-slate-500 text-sm mb-6">
-          Your <span className="font-medium text-slate-700 capitalize">{form.role}</span> account is ready.
+          Your patient account is ready.
         </p>
         <Link href="/" className="btn-primary w-full">
           Go to Login <ArrowRight size={14} />
@@ -113,21 +111,6 @@ export default function RegisterPage() {
                 className={`field-input ${errors.email ? 'error' : ''}`}
               />
               {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1.5">I am a</label>
-              <select
-                value={form.role}
-                onChange={set('role')}
-                className={`field-input ${errors.role ? 'error' : ''}`}
-              >
-                <option value="">Select role...</option>
-                <option value="patient">Patient</option>
-                <option value="doctor">Doctor</option>
-                <option value="admin">Admin</option>
-              </select>
-              {errors.role && <p className="text-xs text-red-500 mt-1">{errors.role}</p>}
             </div>
 
             <div>

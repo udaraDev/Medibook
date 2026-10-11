@@ -11,7 +11,7 @@ function signToken(user) {
   );
 }
 
-async function registerUser({ name, email, password, phone, dateOfBirth, role }) {
+async function registerUser({ name, email, password, phone, dateOfBirth }) {
   const existing = await User.findOne({ where: { email } });
   if (existing) throw new ApiError(409, 'An account with this email already exists.');
   const user = await User.create({
@@ -19,7 +19,7 @@ async function registerUser({ name, email, password, phone, dateOfBirth, role })
     email,
     phone,
     dateOfBirth,
-    role: role || 'patient',
+    role: 'patient',
     passwordHash: await bcrypt.hash(password, 10),
   });
   return { token: signToken(user), user: publicUser(user) };

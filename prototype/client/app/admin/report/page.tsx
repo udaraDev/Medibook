@@ -35,7 +35,6 @@ export default function AdminReportPage() {
   const sessions = reportData?.sessions || []
   const appointments = reportData?.appointments || {}
   
-  const total = sessions.length
   const totalBooked = sessions.reduce((a: number, s: any) => a + s.booked, 0)
   const totalCapacity = sessions.reduce((a: number, s: any) => a + s.capacity, 0)
   const avgUtil = totalCapacity > 0 ? Math.round((totalBooked / totalCapacity) * 100) : 0

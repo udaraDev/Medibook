@@ -7,6 +7,9 @@ build/
 
 # Runtime data / secrets (keep .env.example instead)
 .env
+.env.*
+!.env.compose.example
+*.tsbuildinfo
 *.sqlite
 *.sqlite3
 
@@ -17,3 +20,13 @@ npm-debug.log*
 # OS / editor cruft
 .DS_Store
 Thumbs.db
+
+# Presentation build artifacts & backups
+.design-build/
+*_backup.pptx
+output/
+
+# Office documents and PDFs
+*.pptx
+*.docx
+*.pdf

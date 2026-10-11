@@ -350,8 +350,8 @@ p("The decisive argument is that MediBook's hardest requirement is transactional
 p("One idea from the event-driven style is adopted where it genuinely fits: notification "
   "delivery. Sending a confirmation email is not part of the booking transaction — a "
   "booking must succeed even if the email provider is slow or down. The BookingService "
-  "therefore emits a domain event that the NotificationService consumes asynchronously "
-  "(fire-and-forget with logged delivery status), keeping the user-facing booking path fast "
+  "therefore records a notification and schedules email delivery asynchronously "
+  "(with logged delivery status), keeping the user-facing booking path fast "
   "and reliable while decoupling the external SMTP dependency.")
 
 # =====================================================================
@@ -374,7 +374,7 @@ p("MediBook interacts with three human actor types and one external system. Pati
 
 h2("4.2 Component Diagram")
 figure("02_component.png", "Component diagram — three layers and the components within them", width=6.4)
-p("The presentation layer is a React single-page application with three role-based views "
+p("The presentation layer is a Next.js static export with three role-based views "
   "sharing one API client, which attaches the JWT to every request. The business logic "
   "layer is a stateless Express REST API: requests enter through routes/controllers, pass "
   "through the authentication middleware — the single choke point where the JWT is verified "
@@ -382,20 +382,20 @@ p("The presentation layer is a React single-page application with three role-bas
   "domain services (Auth, Booking, Record, Schedule). All persistence goes through one data "
   "access layer (Sequelize ORM) to MySQL.")
 p("The dashed edge from BookingService to NotificationService is the one asynchronous "
-  "communication path in the system: booking events are handed off and processed outside "
+  "communication path in the system: email delivery is scheduled outside "
   "the request/response cycle, so the SMTP dependency can never slow down or fail a "
   "booking. This edge is the concrete realisation of the design decision in Section 3.3.")
 
 h2("4.3 Deployment Diagram")
 figure("03_deployment.png", "Deployment diagram — Docker Compose topology on a single cloud VM", width=6.4)
-p("The prototype deploys as three Docker containers orchestrated by Docker Compose on one "
+p("The prototype deploys with nginx, API, MySQL and MailHog containers on one "
   "cloud VM. An nginx container terminates TLS, serves the compiled React bundle as static "
   "files, and reverse-proxies /api requests to the Node.js container. The MySQL container "
   "is reachable only on the internal Docker network — the database port is never exposed to "
   "the internet — and persists data to a named volume so the database survives container "
   "restarts. Because the API container is stateless (all session state lives in the signed "
-  "JWT), this same topology scales by running additional API containers behind nginx's "
-  "load balancing, with no code change (see Section 6.1).")
+  "JWT), additional API replicas are feasible, subject to deployment and load-balancer "
+  "configuration (see Section 6.1).")
 
 h2("4.4 Class Diagram")
 figure("04_class.png", "Class diagram — the MediBook domain model", width=4.6)
@@ -422,7 +422,7 @@ p("The level-1 DFD decomposes the system into five processes. Authenticate Users
 h2("4.6 Architecture Diagram")
 figure("06_architecture.png", "Overall layered architecture with communication rules", width=4.4)
 p("The architecture diagram consolidates the layering rules that every other view obeys: "
-  "the browser reaches the system only over HTTPS; the SPA reaches the business logic only "
+  "the deployed browser reaches the system over HTTPS; the static client reaches the business logic "
   "through the REST/JSON API; every request passes JWT verification, RBAC authorisation and "
   "input validation before reaching a domain service; and only the data access layer speaks "
   "SQL — always parameterised, over a connection pool. Strict one-way dependencies "
@@ -437,21 +437,21 @@ h1("5. Technology Stack Selection")
 table(
     ["Layer / concern", "Technology", "Role"],
     [
-        ["Presentation", "React 18 (SPA), Axios", "Role-based UI views; API client attaching JWT"],
+        ["Presentation", "Next.js 16, React 19, Axios", "Static role-based UI; API client attaching JWT"],
         ["Business logic", "Node.js 20, Express", "Stateless REST API; routes, middleware, domain services"],
         ["Authentication", "JSON Web Tokens (jsonwebtoken), bcrypt", "Stateless auth tokens; salted password hashing"],
-        ["Data access", "Sequelize ORM", "Models, migrations, parameterised queries, transactions"],
+        ["Data access", "Sequelize ORM", "Models, parameterised queries, transactions"],
         ["Data storage", "MySQL 8", "Relational store; ACID transactions; unique constraints"],
         ["Web entry / TLS", "nginx", "Static file serving, TLS termination, reverse proxy, load balancing"],
         ["Packaging / deployment", "Docker, Docker Compose", "One-command reproducible deployment of all three tiers"],
-        ["Testing", "Jest, Supertest", "Unit tests for services; integration tests for API endpoints"],
+        ["Testing", "Jest, Supertest", "Integration tests for API endpoints"],
     ],
     caption="Selected technology stack",
     widths=[1.5, 2.2, 2.8],
 )
 p("React was chosen for the presentation layer because component-based UIs map naturally "
   "onto the three role-based views, and its ecosystem makes form-heavy interfaces (booking, "
-  "prescriptions) fast to build; the SPA compiles to static files that nginx can serve "
+  "prescriptions) fast to build; Next.js exports static files that nginx can serve "
   "cheaply. Node.js with Express keeps the whole codebase in one language, lowering the "
   "learning curve for the team, and its non-blocking I/O model handles many concurrent, "
   "short, database-bound requests — exactly MediBook's workload — efficiently on modest "
@@ -459,15 +459,15 @@ p("React was chosen for the presentation layer because component-based UIs map n
 p("MySQL was selected over a document database because the domain is inherently "
   "relational — patients, sessions, appointments and prescriptions are joined constantly — "
   "and because the double-booking guarantee (NFR6) is exactly what ACID transactions and "
-  "unique constraints provide natively. Sequelize adds parameterised queries by default "
-  "(closing the SQL-injection path), plus schema migrations that keep team databases "
-  "consistent.")
+  "unique constraints provide natively. Sequelize parameterises queries by default, "
+  "reducing SQL-injection risk. The prototype currently uses model synchronisation; "
+  "versioned migrations are needed for later production schema changes.")
 p("JWT was preferred over server-side sessions specifically to keep the API stateless: any "
   "API container can serve any request, which is the property horizontal scaling depends "
   "on (Section 6.1). bcrypt is the industry-standard adaptive hash for password storage. "
   "Docker Compose was chosen for deployment because it makes the assessed deployment "
   "demonstration reproducible — the entire system starts with a single command on any "
-  "machine with Docker — while mirroring a realistic small-scale production topology.")
+  "machine with Docker and configured secrets — while mirroring a small-scale production topology.")
 
 # =====================================================================
 # 6. QUALITY ATTRIBUTES
@@ -480,13 +480,12 @@ h2("6.1 Scalability")
 p("The application tier is stateless by construction: all authentication state travels in "
   "the signed JWT, and no user data is held in API-process memory. Consequently the system "
   "scales horizontally by running additional identical API containers behind nginx — a "
-  "configuration change, not a code change (Figure 3). Read hotspots such as slot-"
+  "deployment configuration change (Figure 3). Read hotspots such as slot-"
   "availability queries are indexed (Section 6.2) and are natural candidates for caching if "
   "load grows. The single MySQL instance is the eventual scaling bottleneck; the mitigation "
   "path — read replicas for query traffic, with the primary handling booking writes — is "
-  "standard for this architecture and requires no redesign. This is the argument promised "
-  "in Section 3.3: rejecting microservices did not sacrifice the scalability the system "
-  "actually needs (NFR2: 500 concurrent users), because that need is met at the tier level.")
+  "a possible extension. The 500-user NFR remains a target until load testing "
+  "demonstrates it on the intended deployment.")
 
 h2("6.2 Performance")
 p("The booking path is kept short: one authenticated request, one indexed availability "
@@ -495,9 +494,8 @@ p("The booking path is kept short: one authenticated request, one indexed availa
   "index lookups rather than scans. The API uses a database connection pool, avoiding "
   "per-request connection cost. Work that does not have to happen inside the request — "
   "email delivery — is pushed to the asynchronous notification path (Figure 2), so external "
-  "SMTP latency never appears in user-perceived response time. The React bundle is served "
-  "as pre-compressed static files by nginx, keeping first-load cost low on mobile "
-  "connections (NFR8).")
+  "SMTP latency stays outside the booking response. The Next.js client is exported "
+  "as static files for nginx. The two-second NFR requires measurement under normal load.")
 
 h2("6.3 Security")
 p("Security is layered along the request path shown in Figure 6. Transport: nginx "
@@ -514,24 +512,24 @@ p("Security is layered along the request path shown in Figure 6. Transport: ngin
   "stakeholder's concern.")
 
 h2("6.4 Availability")
-p("The availability target (NFR3, 99.5%) is addressed proportionately to clinic scale. "
+p("The availability target (NFR3, 99.5%) is a design goal for clinic scale. "
   "Docker's restart policies bring any crashed container back automatically; the stateless "
   "API means a restarted container loses nothing. The database volume persists data across "
-  "restarts, and scheduled dumps provide point-in-time recovery. The asynchronous "
+  "restarts. Scheduled backups and a restore test are still required. The asynchronous "
   "notification design also protects availability: an SMTP outage degrades email delivery "
-  "(retried and logged, Figure 5) but never blocks booking — the system's core function "
+  "(logged as failed, Figure 5) but does not block booking — the system's core function "
   "stays available even when its one external dependency is down. A higher target would "
   "call for a second VM and a managed database; the layered design accommodates that "
-  "without restructuring.")
+  "without restructuring. Uptime has not yet been measured.")
 
 h2("6.5 Maintainability")
 p("Maintainability (NFR7) is delivered by the strict one-way layer dependencies of "
   "Figure 6 and the service decomposition of Figure 2. Each domain service owns one "
   "cohesive responsibility, so a new feature — for example, a follow-up-visit reminder — "
   "is a change to one service plus a route, not a cross-cutting rewrite. The ORM isolates "
-  "SQL behind models, so schema evolution happens through versioned migrations. Layer "
-  "boundaries are also test seams: services are unit-tested with a stubbed data layer, and "
-  "the API is integration-tested end-to-end with Supertest, which keeps regressions cheap "
+  "SQL behind models; versioned migrations are future work. Layer "
+  "boundaries are also test seams: the API is integration-tested end-to-end with "
+  "Supertest, which keeps regressions cheap "
   "to catch. A single-language stack (JavaScript end to end) lowers the barrier for any "
   "team member to work on any layer.")
 
@@ -545,7 +543,7 @@ p("The system's defining reliability requirement is that no slot is ever double-
   "receives a clean 'slot already taken' response, not partial data. Transactions likewise "
   "make every booking atomic: any failure rolls back completely. The asynchronous "
   "notification path logs delivery status (store D4, Figure 5) so failed emails are "
-  "visible and retryable rather than silently lost. Consistent error handling in the API "
+  "visible for manual retry rather than silently lost. Consistent error handling in the API "
   "converts all failures into meaningful HTTP responses, so clients can always distinguish "
   "'rejected' from 'broken'.")
 

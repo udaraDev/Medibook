@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import AppShell from '@/components/app-shell'
-import { Search, DollarSign, Clock, CheckCircle2, Users, CalendarCheck, Star } from 'lucide-react'
+import { Search, Clock, CheckCircle2, Users, CalendarCheck } from 'lucide-react'
 import api, { errMsg } from '@/lib/api'
 
 export default function PatientDashboard() {

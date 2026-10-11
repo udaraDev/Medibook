@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import AppShell from '@/components/app-shell'
 import { useState, useEffect, Suspense } from 'react'

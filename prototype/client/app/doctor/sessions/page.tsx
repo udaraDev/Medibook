@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppShell from '@/components/app-shell'
-import { Calendar, Clock, Users, ChevronRight, TrendingUp } from 'lucide-react'
+import { Calendar, Clock, Users, TrendingUp } from 'lucide-react'
 import api, { errMsg } from '@/lib/api'
 
 export default function DoctorSessionsPage() {

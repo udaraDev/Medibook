@@ -9,7 +9,7 @@ api.interceptors.request.use((config) => {
       try {
         const { token } = JSON.parse(raw);
         if (token) config.headers.Authorization = `Bearer ${token}`;
-      } catch (e) {
+      } catch {
         // ignore JSON parse error
       }
     }
@@ -23,7 +23,7 @@ api.interceptors.response.use(
     // Expired/invalid token anywhere -> back to login (except the login/register calls)
     if (typeof window !== 'undefined' && err.response?.status === 401 && !err.config.url?.includes('/auth/')) {
       localStorage.removeItem('medibook_auth');
-      window.location.href = '/';
+      window.location.replace('/');
     }
     return Promise.reject(err);
   }

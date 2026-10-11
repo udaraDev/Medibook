@@ -84,7 +84,7 @@ export default function MedicalRecordsPage() {
                       <Pill size={11} />Medications
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {rx.medications.map(med => (
+                      {rx.medications.map((med: string) => (
                         <span key={med} className="px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700">
                           {med}
                         </span>

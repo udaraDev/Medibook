@@ -12,12 +12,12 @@ services:
     environment:
       MYSQL_DATABASE: medibook
       MYSQL_USER: medibook
-      MYSQL_PASSWORD: medibook
-      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pmedibook", "-umedibook"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -27,8 +27,10 @@ services:
     build: ./server
     environment:
       PORT: 5000
-      JWT_SECRET: change-me-for-the-demo-2f9c1e8b7a
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       JWT_EXPIRES_IN: 8h
+      CANCELLATION_CUTOFF_HOURS: 2
+      CLINIC_UTC_OFFSET_MINUTES: 330
       CLIENT_ORIGIN: http://localhost:8081
       NODE_ENV: production
       DB_DIALECT: mysql
@@ -36,7 +38,7 @@ services:
       DB_PORT: 3306
       DB_NAME: medibook
       DB_USER: medibook
-      DB_PASSWORD: medibook
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
       SMTP_HOST: mailhog
       SMTP_PORT: 1025
       MAIL_FROM: noreply@medibook.local
@@ -48,7 +50,10 @@ services:
     restart: unless-stopped
 
   web:
-    build: ./client
+    build:
+      context: ./client
+      args:
+        NGINX_CONFIG: nginx.local.conf
     ports:
       - "8081:80"
     depends_on:

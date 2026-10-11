@@ -10,7 +10,26 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: |
+            prototype/server/package-lock.json
+            prototype/client/package-lock.json
+      - name: Test API
+        working-directory: prototype/server
+        run: npm ci && npm test
+      - name: Check frontend
+        working-directory: prototype/client
+        run: npm ci && npm run lint && npm run build
+
   build-and-push:
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -42,6 +61,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: ./prototype/client
+          build-args: NGINX_CONFIG=nginx.conf
           push: true
           tags: ${{ steps.meta-web.outputs.tags }}
           labels: ${{ steps.meta-web.outputs.labels }}
@@ -85,13 +105,20 @@ jobs:
           REGISTRY: ghcr.io
           IMAGE_NAME: ${{ github.repository }}
           CR_PAT: ${{ secrets.GITHUB_TOKEN }}
+          JWT_SECRET: ${{ secrets.MEDIBOOK_JWT_SECRET }}
+          MYSQL_PASSWORD: ${{ secrets.MEDIBOOK_MYSQL_PASSWORD }}
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MEDIBOOK_MYSQL_ROOT_PASSWORD }}
         with:
           host: ${{ secrets.OCI_HOST }}
           username: ${{ secrets.OCI_USERNAME }}
           key: ${{ secrets.OCI_SSH_KEY }}
           command_timeout: 30m
-          envs: REGISTRY,IMAGE_NAME,CR_PAT
+          envs: REGISTRY,IMAGE_NAME,CR_PAT,JWT_SECRET,MYSQL_PASSWORD,MYSQL_ROOT_PASSWORD
           script: |
+            set -e
+            test ${#JWT_SECRET} -ge 32
+            test -n "$MYSQL_PASSWORD"
+            test -n "$MYSQL_ROOT_PASSWORD"
             echo "Deploying on Oracle Server..."
             cd Medibook/prototype
 
@@ -102,6 +129,21 @@ jobs:
             export API_IMAGE=$REGISTRY/${IMAGE_NAME,,}-api:main
             export COMPOSE_HTTP_TIMEOUT=200
 
+            # Existing MySQL volumes keep their original users and passwords.
+            # Fail before changing containers if the secret has not been rotated in MySQL.
+            if sudo docker inspect prototype_db_1 >/dev/null 2>&1; then
+              if ! sudo docker exec -e MYSQL_PWD="$MYSQL_PASSWORD" prototype_db_1 \
+                mysql -u medibook -Nse 'SELECT 1' >/dev/null 2>&1; then
+                echo "MySQL secret does not match the existing database. Rotate the DB user password before deploying."
+                exit 1
+              fi
+              if ! sudo docker exec -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" prototype_db_1 \
+                mysql -u root -Nse 'SELECT 1' >/dev/null 2>&1; then
+                echo "MySQL root secret does not match the existing database. Rotate the root password before deploying."
+                exit 1
+              fi
+            fi
+
             # Pull images one at a time to avoid RAM exhaustion on 1GB server
             echo "Pulling images individually..."
             sudo docker pull mailhog/mailhog:latest
@@ -111,7 +153,7 @@ jobs:
 
             # Start infrastructure services first
             echo "Starting db and mailhog..."
-            sudo WEB_IMAGE=$WEB_IMAGE API_IMAGE=$API_IMAGE COMPOSE_HTTP_TIMEOUT=200 \
+            sudo WEB_IMAGE="$WEB_IMAGE" API_IMAGE="$API_IMAGE" JWT_SECRET="$JWT_SECRET" MYSQL_PASSWORD="$MYSQL_PASSWORD" MYSQL_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" COMPOSE_HTTP_TIMEOUT=200 \
               docker-compose -f docker-compose.prod.yml up -d db mailhog
 
             # Wait for db to be healthy before starting api
@@ -119,20 +161,20 @@ jobs:
             sleep 20
 
             # Remove old api/web containers so compose v1 doesn't recreate them badly
-            sudo docker-compose -f docker-compose.prod.yml rm -sf api web
+            sudo WEB_IMAGE="$WEB_IMAGE" API_IMAGE="$API_IMAGE" JWT_SECRET="$JWT_SECRET" MYSQL_PASSWORD="$MYSQL_PASSWORD" MYSQL_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" docker-compose -f docker-compose.prod.yml rm -sf api web
 
             # Start api
             echo "Starting api..."
-            sudo WEB_IMAGE=$WEB_IMAGE API_IMAGE=$API_IMAGE COMPOSE_HTTP_TIMEOUT=200 \
+            sudo WEB_IMAGE="$WEB_IMAGE" API_IMAGE="$API_IMAGE" JWT_SECRET="$JWT_SECRET" MYSQL_PASSWORD="$MYSQL_PASSWORD" MYSQL_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" COMPOSE_HTTP_TIMEOUT=200 \
               docker-compose -f docker-compose.prod.yml up -d api
 
             # Finally start web
             echo "Starting web..."
-            sudo WEB_IMAGE=$WEB_IMAGE API_IMAGE=$API_IMAGE COMPOSE_HTTP_TIMEOUT=200 \
+            sudo WEB_IMAGE="$WEB_IMAGE" API_IMAGE="$API_IMAGE" JWT_SECRET="$JWT_SECRET" MYSQL_PASSWORD="$MYSQL_PASSWORD" MYSQL_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" COMPOSE_HTTP_TIMEOUT=200 \
               docker-compose -f docker-compose.prod.yml up -d web
 
             echo "All services started!"
-            sudo docker-compose -f docker-compose.prod.yml ps
+            sudo WEB_IMAGE="$WEB_IMAGE" API_IMAGE="$API_IMAGE" JWT_SECRET="$JWT_SECRET" MYSQL_PASSWORD="$MYSQL_PASSWORD" MYSQL_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" docker-compose -f docker-compose.prod.yml ps
 
             # Verify the API is still running after a short settle period
             sleep 20
@@ -141,5 +183,6 @@ jobs:
               sudo docker logs prototype_api_1 --tail 50
               exit 1
             fi
+            sudo docker exec prototype_api_1 node -e "fetch('http://localhost:5000/api/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"
             echo "API is healthy."
 

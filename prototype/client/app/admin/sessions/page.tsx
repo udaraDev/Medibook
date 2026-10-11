@@ -15,6 +15,7 @@ export default function AdminSessionsPage() {
   const [toast, setToast] = useState<string | null>(null)
   const [cancelId, setCancelId] = useState<number | null>(null)
   const [showForm, setShowForm] = useState(false)
+  const [editId, setEditId] = useState<number | null>(null)
 
   useEffect(() => {
     const auth = localStorage.getItem('medibook_auth')
@@ -47,35 +48,46 @@ export default function AdminSessionsPage() {
     if (!form.date)                             e.date      = 'Date is required.'
     if (!form.startTime)                        e.startTime = 'Start time required.'
     if (!form.endTime)                          e.endTime   = 'End time required.'
+    if (form.startTime && form.endTime && form.endTime <= form.startTime) e.endTime = 'End time must be after start time.'
     if (!form.capacity || Number(form.capacity) < 1) e.capacity = 'Capacity must be ≥ 1.'
     return e
   }
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     const errs = validate()
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
     
     try {
-      await api.post('/admin/sessions', {
+      const details = {
         doctorId: Number(form.doctorId),
         date: form.date,
         startTime: form.startTime,
         endTime: form.endTime,
         capacity: Number(form.capacity)
-      })
+      }
+      if (editId) await api.patch(`/admin/sessions/${editId}`, details)
+      else await api.post('/admin/sessions', details)
       
       const doc = doctors.find(d => d.id === Number(form.doctorId))
-      setToast(`Session created for ${doc?.name || 'Doctor'}`)
+      setToast(`Session ${editId ? 'updated' : 'created'} for ${doc?.name || 'Doctor'}`)
       setTimeout(() => setToast(null), 3000)
       
       setForm({ doctorId: '', date: '', startTime: '', endTime: '', capacity: '' })
+      setEditId(null)
       setShowForm(false)
       loadData()
     } catch (err) {
       setError(errMsg(err))
     }
+  }
+
+  const startEdit = (session: any) => {
+    setForm({ doctorId: String(session.doctorId), date: session.date, startTime: session.startTime, endTime: session.endTime, capacity: String(session.capacity) })
+    setEditId(session.id)
+    setErrors({})
+    setShowForm(true)
   }
 
   const doCancel = async (id: number) => {
@@ -107,7 +119,7 @@ export default function AdminSessionsPage() {
             <h1 className="page-title">Manage Sessions</h1>
             <p className="text-sm text-slate-500 mt-0.5">{sessions.filter(s => s.status === 'open').length} open sessions</p>
           </div>
-          <button onClick={() => setShowForm(v => !v)} className="btn-primary">
+          <button onClick={() => { setEditId(null); setForm({ doctorId: '', date: '', startTime: '', endTime: '', capacity: '' }); setShowForm(true) }} className="btn-primary">
             <Plus size={14} /> New Session
           </button>
         </div>
@@ -116,15 +128,15 @@ export default function AdminSessionsPage() {
         {showForm && (
           <div className="card p-6 mb-6 animate-in border-t-4 border-sky-500">
             <div className="flex items-center justify-between mb-5">
-              <h2 className="font-semibold text-slate-800">Create New Session</h2>
+              <h2 className="font-semibold text-slate-800">{editId ? 'Edit Session' : 'Create New Session'}</h2>
               <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600"><X size={16} /></button>
             </div>
-            <form onSubmit={handleCreate} noValidate>
+            <form onSubmit={handleSave} noValidate>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-5">
                 {/* Doctor */}
                 <div className="sm:col-span-2 lg:col-span-1">
                   <label className="block text-xs font-medium text-slate-600 mb-1.5">Doctor</label>
-                  <select name="doctorId" value={form.doctorId} onChange={change} className={`field-input ${errors.doctorId ? 'error' : ''}`}>
+                  <select name="doctorId" value={form.doctorId} onChange={change} disabled={editId !== null} className={`field-input ${errors.doctorId ? 'error' : ''}`}>
                     <option value="">Select a doctor...</option>
                     {doctors.map(d => <option key={d.id} value={d.id}>{d.name} — {d.specialty}</option>)}
                   </select>
@@ -155,7 +167,7 @@ export default function AdminSessionsPage() {
                   {errors.capacity && <p className="text-xs text-red-500 mt-1">{errors.capacity}</p>}
                 </div>
               </div>
-              <button type="submit" className="btn-primary">Create Session</button>
+              <button type="submit" className="btn-primary">{editId ? 'Save Changes' : 'Create Session'}</button>
             </form>
           </div>
         )}
@@ -206,7 +218,9 @@ export default function AdminSessionsPage() {
                       </td>
                       <td className="px-4 py-3.5">
                         {s.status === 'open' && (
-                          cancelId === s.id ? (
+                          <div className="flex items-center gap-2">
+                          <button onClick={() => startEdit(s)} className="btn-ghost text-xs py-1.5 px-2.5">Edit</button>
+                          {cancelId === s.id ? (
                             <div className="flex items-center gap-1.5">
                               <span className="text-xs text-slate-500">Confirm?</span>
                               <button onClick={() => doCancel(s.id)} className="text-xs font-medium text-red-600 hover:underline">Yes</button>
@@ -217,6 +231,8 @@ export default function AdminSessionsPage() {
                               Cancel
                             </button>
                           )
+                          }
+                          </div>
                         )}
                       </td>
                     </tr>

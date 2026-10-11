@@ -2,6 +2,8 @@
 
 Based on the MediBook architecture proposed in Assessment 1. **Every group member must be able to answer every question here without notes.** The examiner is testing whether you *personally* understand the architecture your group proposed — not whether the group produced a good report.
 
+The report states architectural targets. The Assessment 3 prototype uses Next.js static export with React 19, and its API runs on port 5000. Performance, capacity, and uptime targets have not been measured. Failed email is recorded but automatic retry, database migrations, and scheduled backups are future work; do not present them as completed features.
+
 ---
 
 ## Part A — The one-page architecture summary (memorize this)
@@ -13,11 +15,11 @@ Based on the MediBook architecture proposed in Assessment 1. **Every group membe
 
 | Layer | Contents | Talks to |
 |---|---|---|
-| 1. Presentation | React SPA (patient / doctor / admin views), Axios API client with JWT | Layer 2 only, via REST/JSON over HTTPS |
+| 1. Presentation | Next.js static export (patient / doctor / admin views), Axios API client with JWT | Layer 2 via REST/JSON; HTTPS on OCI |
 | 2. Business logic | Express REST API: routes → **auth middleware (JWT + RBAC)** → domain services (Auth, Booking, Record, Schedule) → Notification (async) | Layer 3 only, via Sequelize ORM |
 | 3. Data | MySQL 8, ACID transactions, `UNIQUE (sessionId, slotNumber)` | — |
 
-**Deployment:** 3 Docker containers on one VM via Docker Compose — nginx (TLS, static SPA, reverse proxy) → Node API (stateless) → MySQL (internal network only, persistent volume).
+**Deployment:** nginx, Node API, MySQL, and a private MailHog demo service on one VM via Docker Compose. nginx terminates TLS on OCI; local Docker uses HTTP. MySQL is internal and has a persistent volume.
 
 **The four key decisions (know these cold):**
 1. **Reliability** = database `UNIQUE (sessionId, slotNumber)` constraint + ACID transaction — not application logic alone.
@@ -47,7 +49,7 @@ Appropriate when: the system federates hundreds of clinics with millions of book
 Client–server is the top-level split: browser client, remote server. Layered is how responsibilities are organised: presentation → business logic → data, with one-way dependencies. MVC is a pattern *inside* the tiers: React views + controllers (Express routes) + models (Sequelize domain models). MVC alone is not a system architecture; it structures the interactive part of one.
 
 **Q4. Which element of your architecture is event-driven, and why exactly that one?**
-Notification delivery. Sending a confirmation email is not part of the booking's correctness — a booking must succeed even if SMTP is down. BookingService emits a booking event; NotificationService consumes it asynchronously and logs delivery status. This keeps external latency out of the user-facing path. We did NOT make booking itself event-driven because it needs an immediate, strongly consistent confirm/reject answer.
+Notification delivery. Sending a confirmation email is not part of the booking's correctness — a booking must succeed even if SMTP is down. The prototype first records a notification, then schedules email delivery asynchronously and logs delivery status. It does not use a message broker or automatically retry failed email. Booking itself needs an immediate, strongly consistent confirm/reject answer.
 
 ### Category 2: Quality attributes (one question per attribute is near-certain)
 
@@ -55,26 +57,26 @@ Notification delivery. Sending a confirmation email is not part of the booking's
 Two levels, deliberately: (1) BookingService checks availability and inserts the appointment inside a single ACID transaction; (2) the schema declares `UNIQUE (sessionId, slotNumber)`. Under a race, the database guarantees exactly one insert commits; the other transaction fails cleanly and the patient gets "slot already taken." Application-level checking alone would have a time-of-check-to-time-of-use race; the constraint closes it.
 
 **Q6. How does the system scale if the clinic chain grows? (scalability)**
-The API tier is stateless — auth state travels in the signed JWT, nothing user-specific in process memory — so any container can serve any request. Scale-out = run more API containers behind nginx load balancing: a config change. Next bottleneck is MySQL; standard path is read replicas for query traffic (slot searches) with the primary handling booking writes. No redesign needed.
+The API tier keeps no user session in process memory — auth state travels in a signed JWT, checked against the current user record — so any API container can serve a request. Additional replicas and nginx load balancing would require deployment configuration. MySQL would eventually become the next bottleneck. The 500-user target is a design goal, not a benchmark result.
 
 **Q7. List the security mechanisms along the path of one API request. (security)**
 HTTPS from browser (nginx terminates TLS) → JWT signature + expiry verified by auth middleware → RBAC check (e.g., only role=doctor may call prescription endpoints; a patient may only read *their own* records) → input validation at the controller → parameterised SQL via ORM (no injection) → DB reachable only on the internal Docker network → record access written to audit log. Passwords stored only as salted bcrypt hashes.
 
 **Q8. What happens if the email provider goes down? (availability)**
-Nothing user-visible: booking commits normally because email is outside the transaction, sent asynchronously. The notification is logged as failed in the notifications store and can be retried. This is a deliberate availability decision — the system's core function does not depend on its only external service.
+Booking commits normally because email delivery is outside the transaction. A failed send is marked `failed` in the notifications table. An operator would need to retry it manually; automatic retry is not implemented.
 
 **Q9. A new feature is requested: reminder emails 24h before appointments. What changes? (maintainability)**
 A scheduled job in the NotificationService reading tomorrow's appointments, plus a new notification type. No changes to booking, records, schedule, the UI contract, or the schema beyond a notification enum value — evidence that one-responsibility services localise change.
 
 **Q10. State your performance target and three design decisions that meet it.**
-Target: booking and availability queries under 2 s. (1) Composite indexes on Session(doctorId, date) and Appointment(sessionId, slotNumber) make the hot queries index lookups; (2) DB connection pooling avoids per-request connection cost; (3) email pushed off the request path; (4) SPA served as static files by nginx.
+Target: booking and availability queries under 2 s. (1) Indexes on Session(doctorId, date) and Appointment(sessionId, slotNumber) support hot queries; (2) MySQL connection pooling avoids per-request connection setup; (3) SMTP delivery is outside the request path; (4) the Next.js client is exported as static files for nginx. A load test is still needed to show that the target is met.
 
 ### Category 3: Diagrams — be ready to DRAW from memory
 
 Practise sketching, with a pen, each of these in under 3 minutes:
 - **Context:** MediBook circle in the middle; Patient, Doctor, Clinic Admin boxes with labelled two-way flows; SMTP as an external system (dashed).
 - **Component:** three layer boxes; inside layer 2 show routes → auth middleware → four services → ORM; dashed arrow BookingService → NotificationService → SMTP.
-- **Deployment:** browser → nginx container (443) → API container (3000) → MySQL container (3306, internal only) + volume; all inside "Docker host / VM" boundary.
+- **Deployment:** browser → nginx container (443 on OCI; 8081 to 80 locally) → API container (5000) → MySQL container (3306, internal only) + volume; MailHog receives demo email on the private network.
 - **Class:** User ←(inheritance)— Patient/Doctor/Admin; Doctor 1..* Session 1..* Appointment; Appointment 0..1 Prescription, 1..* Notification; Patient 1..* Appointment. Mark the unique (session, slot) rule.
 - **DFD level 1:** 5 processes (Authenticate, Book, Manage Records, Manage Schedules, Send Notifications), 4 stores (Users; Sessions & Appointments; Medical Records; Notifications), 3 external entities + Email Service.
 

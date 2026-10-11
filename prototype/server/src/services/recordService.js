@@ -1,7 +1,7 @@
 // Functionality 2: medical records & prescriptions with RBAC + audit trail.
 // Privacy rule (NFR5): a patient reads only their own records; doctors read
 // records of patients of the clinic; admins never read clinical data.
-const { Appointment, Prescription, Session, User, AuditLog } = require('../models');
+const { sequelize, Appointment, Prescription, Session, User, AuditLog } = require('../models');
 const { ApiError } = require('../middleware/errors');
 
 async function historyForPatient(targetPatientId, actor) {
@@ -37,36 +37,33 @@ async function historyForPatient(targetPatientId, actor) {
 }
 
 async function issuePrescription(appointmentId, doctorId, { diagnosis, medications, notes }) {
-  const appointment = await Appointment.findByPk(appointmentId, {
-    include: [{ model: Session, as: 'session' }],
-  });
-  if (!appointment) throw new ApiError(404, 'Appointment not found.');
-  if (appointment.session.doctorId !== doctorId) {
-    throw new ApiError(403, 'You can only issue prescriptions for your own sessions.');
-  }
-  if (appointment.status === 'cancelled') {
-    throw new ApiError(400, 'Cannot issue a prescription for a cancelled appointment.');
-  }
-  const existing = await Prescription.findOne({ where: { appointmentId } });
-  if (existing) throw new ApiError(409, 'A prescription was already issued for this appointment.');
+  return sequelize.transaction(async (transaction) => {
+    const appointment = await Appointment.findByPk(appointmentId, {
+      include: [{ model: Session, as: 'session' }], transaction,
+      ...(sequelize.getDialect() === 'mysql' ? { lock: transaction.LOCK.UPDATE } : {}),
+    });
+    if (!appointment) throw new ApiError(404, 'Appointment not found.');
+    if (appointment.session.doctorId !== doctorId) {
+      throw new ApiError(403, 'You can only issue prescriptions for your own sessions.');
+    }
+    if (appointment.status === 'cancelled') {
+      throw new ApiError(400, 'Cannot issue a prescription for a cancelled appointment.');
+    }
+    const existing = await Prescription.findOne({ where: { appointmentId }, transaction });
+    if (existing) throw new ApiError(409, 'A prescription was already issued for this appointment.');
 
-  const prescription = await Prescription.create({
-    appointmentId,
-    doctorId,
-    diagnosis,
-    medications,
-    notes,
+    const prescription = await Prescription.create({
+      appointmentId, doctorId, diagnosis, medications, notes,
+    }, { transaction });
+    await appointment.update({ status: 'completed' }, { transaction });
+    await AuditLog.create({
+      actorId: doctorId,
+      targetPatientId: appointment.patientId,
+      action: 'prescription_issued',
+      detail: `appointment=${appointmentId}`,
+    }, { transaction });
+    return prescription;
   });
-  await appointment.update({ status: 'completed' });
-
-  await AuditLog.create({
-    actorId: doctorId,
-    targetPatientId: appointment.patientId,
-    action: 'prescription_issued',
-    detail: `appointment=${appointmentId}`,
-  });
-
-  return prescription;
 }
 
 module.exports = { historyForPatient, issuePrescription };

@@ -102,4 +102,25 @@ describe('authentication and RBAC', () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/valid email/i);
   });
+
+  test('public registration cannot create an administrator or doctor', async () => {
+    for (const role of ['admin', 'doctor']) {
+      const res = await request(app).post('/api/auth/register').send({
+        name: 'Untrusted User', email: `${role}@example.com`, password: 'Password@1', role,
+      });
+      expect(res.status).toBe(400);
+      expect(await models.User.findOne({ where: { email: `${role}@example.com` } })).toBeNull();
+    }
+    const patient = await request(app).post('/api/auth/register').send({
+      name: 'New Patient', email: 'patient@example.com', password: 'Password@1',
+    });
+    expect(patient.status).toBe(201);
+    expect(patient.body.user.role).toBe('patient');
+  });
+
+  test('deactivated account cannot use a previously issued token', async () => {
+    await patientA.update({ active: false });
+    const res = await request(app).get('/api/appointments/mine').set('Authorization', `Bearer ${tokenA}`);
+    expect(res.status).toBe(401);
+  });
 });

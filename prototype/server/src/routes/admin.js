@@ -33,6 +33,22 @@ router.post(
   }
 );
 
+router.patch(
+  '/sessions/:id',
+  body('date').optional().isISO8601({ strict: true }).withMessage('date must be YYYY-MM-DD'),
+  body('startTime').optional().matches(/^([01]\d|2[0-3]):[0-5]\d$/).withMessage('startTime must be HH:MM'),
+  body('endTime').optional().matches(/^([01]\d|2[0-3]):[0-5]\d$/).withMessage('endTime must be HH:MM'),
+  body('capacity').optional().isInt({ min: 1, max: 200 }).withMessage('capacity must be 1-200'),
+  validate,
+  async (req, res, next) => {
+    try {
+      res.json(await scheduleService.updateSession(Number(req.params.id), req.body));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 router.patch('/sessions/:id/cancel', async (req, res, next) => {
   try {
     res.json(await scheduleService.cancelSession(Number(req.params.id)));

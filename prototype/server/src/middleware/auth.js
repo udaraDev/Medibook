@@ -2,14 +2,19 @@
 // passes through authenticate() then requireRole() before any service runs.
 const jwt = require('jsonwebtoken');
 const { ApiError } = require('./errors');
+const { User } = require('../models');
 
-function authenticate(req, res, next) {
+async function authenticate(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return next(new ApiError(401, 'Authentication required.'));
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = { id: payload.sub, role: payload.role, name: payload.name };
+    const user = await User.findByPk(payload.sub);
+    if (!user || !user.active || user.role !== payload.role) {
+      return next(new ApiError(401, 'Account is inactive or no longer available.'));
+    }
+    req.user = { id: user.id, role: user.role, name: user.name };
     return next();
   } catch (err) {
     return next(err); // mapped to 401 by the error handler

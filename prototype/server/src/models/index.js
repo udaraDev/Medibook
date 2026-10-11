@@ -39,7 +39,7 @@ const Session = sequelize.define(
       defaultValue: 'open',
     },
   },
-  { tableName: 'sessions' }
+  { tableName: 'sessions', indexes: [{ fields: ['doctorId', 'date'] }] }
 );
 
 const Appointment = sequelize.define(

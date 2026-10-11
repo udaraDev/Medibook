@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useSearchParams, useRouter } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import AppShell from '@/components/app-shell'
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, useCallback, Suspense } from 'react'
 import { Calendar, Clock, Users, CheckCircle2, ArrowLeft, FileText, Circle, X } from 'lucide-react'
 import api, { errMsg } from '@/lib/api'
 
@@ -32,6 +32,13 @@ function SessionQueueContent() {
   const [notes, setNotes] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  const loadQueue = useCallback(() => {
+    if (!sessionId) return
+    api.get(`/sessions/${sessionId}/queue`)
+      .then(res => setQueue(res.data))
+      .catch(err => setError(errMsg(err)))
+  }, [sessionId])
+
   useEffect(() => {
     const auth = localStorage.getItem('medibook_auth')
     if (auth) setUser(JSON.parse(auth).user)
@@ -45,13 +52,7 @@ function SessionQueueContent() {
       // Fetch queue
       loadQueue()
     }
-  }, [sessionId])
-
-  const loadQueue = () => {
-    api.get(`/sessions/${sessionId}/queue`)
-      .then(res => setQueue(res.data))
-      .catch(err => setError(errMsg(err)))
-  }
+  }, [sessionId, loadQueue])
 
   const handlePrescribe = async (e: React.FormEvent) => {
     e.preventDefault()
