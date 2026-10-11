@@ -3,6 +3,7 @@
 
 services:
   db:
+    container_name: prototype_db_1
     image: mysql:8
     environment:
       MYSQL_DATABASE: medibook
@@ -19,6 +20,7 @@ services:
     restart: unless-stopped
 
   api:
+    container_name: prototype_api_1
     image: ${API_IMAGE}
     environment:
       PORT: 5000
@@ -45,6 +47,7 @@ services:
     restart: unless-stopped
 
   web:
+    container_name: prototype_web_1
     image: ${WEB_IMAGE}
     ports:
       - "80:80"
@@ -56,6 +59,7 @@ services:
     restart: unless-stopped
 
   mailhog:
+    container_name: prototype_mailhog_1
     image: mailhog/mailhog:latest
     ports:
       - "127.0.0.1:8025:8025"  # Localhost only; accessible securely via SSH tunnel, blocked publicly
