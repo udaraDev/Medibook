@@ -57,7 +57,8 @@ services:
 
   mailhog:
     image: mailhog/mailhog:latest
-    # SMTP and the inbox stay on the private Compose network.
+    ports:
+      - "127.0.0.1:8025:8025"  # Localhost only; accessible securely via SSH tunnel, blocked publicly
     restart: unless-stopped
 
 volumes:
