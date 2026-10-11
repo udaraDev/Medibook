@@ -1,122 +1,155 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" width="100%" height="100%" style="background:#0f172a; border-radius:12px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="100%" height="100%" style="background:#0b1120; border-radius:12px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <defs>
     <!-- Gradients -->
     <linearGradient id="gradClient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.15"/>
-      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.25"/>
-    </linearGradient>
-    <linearGradient id="gradEdge" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.2"/>
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.25"/>
       <stop offset="100%" stop-color="#0369a1" stop-opacity="0.35"/>
     </linearGradient>
-    <linearGradient id="gradNode" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1e293b" stop-opacity="0.9"/>
+    <linearGradient id="gradEdge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.2"/>
       <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95"/>
     </linearGradient>
-    <linearGradient id="gradDB" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.2"/>
-      <stop offset="100%" stop-color="#4338ca" stop-opacity="0.35"/>
+    <linearGradient id="gradNode" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.98"/>
     </linearGradient>
-    
-    <!-- Filter for subtle shadow -->
+    <linearGradient id="gradDB" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#312e81" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0.6"/>
+    </linearGradient>
+    <linearGradient id="gradVol" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#581c87" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#2e1065" stop-opacity="0.5"/>
+    </linearGradient>
+
+    <!-- Drop Shadow Filter -->
     <filter id="glow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.5"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000000" flood-opacity="0.6"/>
     </filter>
 
     <!-- Arrow Markers -->
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#38bdf8"/>
     </marker>
-    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#94a3b8"/>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#34d399"/>
     </marker>
     <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#f59e0b"/>
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#818cf8"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#c084fc"/>
     </marker>
   </defs>
 
-  <!-- Title & Context -->
-  <text x="40" y="38" fill="#f8fafc" font-size="18" font-weight="700" letter-spacing="0.5">MediBook — Production Architecture Topology</text>
-  <text x="40" y="58" fill="#64748b" font-size="12">3-Tier Layered Client–Server Architecture on Oracle Cloud Infrastructure (OCI)</text>
+  <!-- Title & Context Header -->
+  <text x="35" y="34" fill="#f8fafc" font-size="18" font-weight="700" letter-spacing="0.3">MediBook — Production Architecture Topology</text>
+  <text x="35" y="52" fill="#94a3b8" font-size="12">3-Tier Containerized Layered Architecture · Oracle Cloud Infrastructure (OCI)</text>
+  <text x="925" y="34" fill="#64748b" font-size="11" text-anchor="end">Host IP: <tspan fill="#cbd5e1" font-weight="600">144.24.155.32</tspan> (Ubuntu 22.04 LTS)</text>
+  <text x="925" y="52" fill="#64748b" font-size="11" text-anchor="end">Orchestrator: <tspan fill="#38bdf8" font-weight="600">Docker Compose v2</tspan></text>
 
-  <!-- Client Layer Box -->
-  <g transform="translate(340, 75)" filter="url(#glow)">
-    <rect width="240" height="56" rx="8" fill="url(#gradClient)" stroke="#38bdf8" stroke-width="1.5"/>
-    <text x="120" y="25" fill="#f8fafc" font-size="13" font-weight="600" text-anchor="middle">🌐 Client Browser (SPA)</text>
-    <text x="120" y="43" fill="#94a3b8" font-size="11" text-anchor="middle">Patient · Doctor · Admin Portals</text>
+  <!-- ==================== CLIENT TIER ==================== -->
+  <g transform="translate(325, 75)" filter="url(#glow)">
+    <rect width="310" height="54" rx="8" fill="url(#gradClient)" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="155" y="24" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle">🌐 Client Web Browser (Single Page App)</text>
+    <text x="155" y="42" fill="#bae6fd" font-size="11" text-anchor="middle">React 19 · Next.js 16 (Patients · Doctors · Administrators)</text>
   </g>
 
-  <!-- HTTPS Connection -->
-  <line x1="460" y1="131" x2="460" y2="168" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrow)"/>
-  <rect x="415" y="142" width="90" height="18" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
-  <text x="460" y="155" fill="#38bdf8" font-size="10" font-weight="600" text-anchor="middle">HTTPS :443 / :80</text>
+  <!-- Ingress Traffic Connector -->
+  <line x1="480" y1="129" x2="480" y2="185" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <rect x="420" y="142" width="120" height="20" rx="4" fill="#0b1120" stroke="#38bdf8" stroke-width="1"/>
+  <text x="480" y="156" fill="#38bdf8" font-size="10" font-weight="700" text-anchor="middle">HTTPS :443 / HTTP :80</text>
 
-  <!-- Docker Bridge Network Container (Outer VM Box) -->
-  <rect x="35" y="175" width="850" height="265" rx="10" fill="#1e293b" fill-opacity="0.4" stroke="#475569" stroke-width="1.5" stroke-dasharray="6 6"/>
-  <text x="55" y="200" fill="#94a3b8" font-size="12" font-weight="700" letter-spacing="0.5">DOCKER BRIDGE NETWORK — Ubuntu Host VM (144.24.155.32)</text>
-  <rect x="735" y="188" width="135" height="20" rx="4" fill="#0369a1" fill-opacity="0.4" stroke="#0284c7" stroke-width="1"/>
-  <text x="802" y="202" fill="#38bdf8" font-size="10" font-weight="600" text-anchor="middle">Firewall: Ports 80, 443 Only</text>
+  <!-- ==================== HOST VM & DOCKER NETWORK BOUNDARY ==================== -->
+  <rect x="30" y="175" width="900" height="405" rx="12" fill="#0f172a" fill-opacity="0.5" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 6"/>
+  
+  <text x="48" y="198" fill="#94a3b8" font-size="11" font-weight="700" letter-spacing="0.5">🔒 OCI HOST VM (144.24.155.32) — ISOLATED DOCKER BRIDGE NETWORK</text>
+  <rect x="690" y="186" width="225" height="20" rx="4" fill="#0369a1" fill-opacity="0.3" stroke="#0284c7" stroke-width="1"/>
+  <text x="802" y="200" fill="#38bdf8" font-size="10" font-weight="600" text-anchor="middle">Ingress Firewall: Ports 80 &amp; 443 Only</text>
 
-  <!-- NGINX EDGE CONTAINER -->
-  <g transform="translate(330, 215)" filter="url(#glow)">
-    <rect width="260" height="60" rx="8" fill="url(#gradEdge)" stroke="#0284c7" stroke-width="1.5"/>
-    <text x="130" y="26" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">🛡️ prototype_web_1 (Nginx Alpine)</text>
-    <text x="130" y="45" fill="#bae6fd" font-size="11" text-anchor="middle">TLS Edge Termination &amp; Reverse Proxy</text>
-  </g>
-
-  <!-- NGINX to Static SPA Assets -->
-  <path d="M 360 275 L 360 305 L 180 305 L 180 330" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
-  <rect x="210" y="296" width="95" height="18" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="1"/>
-  <text x="257" y="309" fill="#cbd5e1" font-size="10" text-anchor="middle">Static Routing</text>
-
-  <!-- Static SPA Assets Box -->
-  <g transform="translate(65, 335)" filter="url(#glow)">
-    <rect width="230" height="65" rx="8" fill="url(#gradNode)" stroke="#64748b" stroke-width="1.2"/>
-    <text x="115" y="26" fill="#f8fafc" font-size="12" font-weight="600" text-anchor="middle">📁 Next.js Static Export</text>
-    <text x="115" y="44" fill="#94a3b8" font-size="10" text-anchor="middle">Pre-rendered SPA (SSG / HTML &amp; JS)</text>
-    <text x="115" y="58" fill="#38bdf8" font-size="9" text-anchor="middle">Low-Memory Alpine Serving</text>
-  </g>
-
-  <!-- NGINX to API Container -->
-  <line x1="460" y1="275" x2="460" y2="330" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrow)"/>
-  <rect x="410" y="295" width="100" height="18" rx="4" fill="#0f172a" stroke="#0284c7" stroke-width="1"/>
-  <text x="460" y="308" fill="#38bdf8" font-size="10" font-weight="600" text-anchor="middle">Proxy /api/* (:5000)</text>
-
-  <!-- API CONTAINER -->
-  <g transform="translate(345, 335)" filter="url(#glow)">
-    <rect width="230" height="65" rx="8" fill="url(#gradNode)" stroke="#38bdf8" stroke-width="1.5"/>
-    <text x="115" y="26" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">⚡ prototype_api_1 (Node.js 20)</text>
-    <text x="115" y="44" fill="#94a3b8" font-size="10" text-anchor="middle">Express REST API · JWT / RBAC</text>
-    <text x="115" y="58" fill="#38bdf8" font-size="9" text-anchor="middle">Stateless Business Logic Tier</text>
-  </g>
-
-  <!-- API to MailHog (Async) -->
-  <line x1="575" y1="367" x2="645" y2="367" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow-amber)"/>
-  <rect x="585" y="345" width="55" height="16" rx="3" fill="#0f172a" stroke="#f59e0b" stroke-width="0.8"/>
-  <text x="612" y="357" fill="#f59e0b" font-size="9" text-anchor="middle">Async SMTP</text>
-
-  <!-- MAILHOG CONTAINER -->
-  <g transform="translate(650, 335)" filter="url(#glow)">
-    <rect width="215" height="65" rx="8" fill="url(#gradNode)" stroke="#f59e0b" stroke-width="1.2"/>
-    <text x="107" y="25" fill="#f8fafc" font-size="12" font-weight="600" text-anchor="middle">📧 prototype_mailhog_1</text>
-    <text x="107" y="43" fill="#cbd5e1" font-size="10" text-anchor="middle">SMTP :1025 (Internal Only)</text>
-    <text x="107" y="57" fill="#f59e0b" font-size="9" text-anchor="middle">Web UI: 127.0.0.1:8025 (SSH Tunnel)</text>
-  </g>
-
-  <!-- API to Database (Connection Pool) -->
-  <line x1="460" y1="400" x2="460" y2="455" stroke="#818cf8" stroke-width="1.8" marker-end="url(#arrow)"/>
-  <rect x="385" y="418" width="150" height="18" rx="4" fill="#0f172a" stroke="#6366f1" stroke-width="1"/>
-  <text x="460" y="431" fill="#a5b4fc" font-size="10" font-weight="600" text-anchor="middle">TCP :3306 (Internal Bridge)</text>
-
-  <!-- DATABASE & VOLUME (Bottom Container) -->
-  <g transform="translate(240, 460)" filter="url(#glow)">
-    <rect width="440" height="62" rx="8" fill="url(#gradDB)" stroke="#818cf8" stroke-width="1.5"/>
-    <text x="135" y="26" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">🗄️ prototype_db_1 (MySQL 8.0)</text>
-    <text x="135" y="45" fill="#c7d2fe" font-size="10" text-anchor="middle">ACID Transactions · UNIQUE(sessionId, slotNumber)</text>
+  <!-- ==================== CONTAINER 1: NGINX EDGE ==================== -->
+  <g transform="translate(250, 218)" filter="url(#glow)">
+    <rect width="460" height="74" rx="8" fill="url(#gradEdge)" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="230" y="24" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle">🛡️ prototype_web_1 (Nginx Alpine Edge)</text>
     
-    <!-- Named Volume Attachment -->
-    <line x1="280" y1="10" x2="280" y2="52" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="3 3"/>
-    <text x="355" y="26" fill="#f8fafc" font-size="12" font-weight="600" text-anchor="middle">💾 mysql-data</text>
-    <text x="355" y="44" fill="#94a3b8" font-size="10" text-anchor="middle">Persistent Volume Mount</text>
+    <!-- Inner Edge Compartments -->
+    <rect x="15" y="34" width="205" height="30" rx="5" fill="#0b1120" stroke="#38bdf8" stroke-width="0.8"/>
+    <text x="117" y="48" fill="#38bdf8" font-size="10" font-weight="600" text-anchor="middle">📁 Static SPA Assets</text>
+    <text x="117" y="59" fill="#94a3b8" font-size="9" text-anchor="middle">Next.js SSG Export (/usr/share/nginx/html)</text>
+
+    <rect x="240" y="34" width="205" height="30" rx="5" fill="#0b1120" stroke="#34d399" stroke-width="0.8"/>
+    <text x="342" y="48" fill="#34d399" font-size="10" font-weight="600" text-anchor="middle">🔀 Reverse Proxy /api/*</text>
+    <text x="342" y="59" fill="#94a3b8" font-size="9" text-anchor="middle">TLS Edge Termination &amp; Upstream Routing</text>
+  </g>
+
+  <!-- Downstream Connectors from Nginx -->
+  <line x1="480" y1="292" x2="480" y2="335" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <rect x="420" y="303" width="120" height="18" rx="4" fill="#0b1120" stroke="#34d399" stroke-width="1"/>
+  <text x="480" y="316" fill="#34d399" font-size="9.5" font-weight="700" text-anchor="middle">Internal HTTP :5000</text>
+
+  <!-- ==================== CONTAINER 2: NODE.JS API ==================== -->
+  <g transform="translate(190, 338)" filter="url(#glow)">
+    <rect width="390" height="82" rx="8" fill="url(#gradNode)" stroke="#34d399" stroke-width="1.5"/>
+    <text x="195" y="23" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle">⚡ prototype_api_1 (Node.js 20 LTS)</text>
+    <text x="195" y="40" fill="#cbd5e1" font-size="10.5" text-anchor="middle">Express REST API · Stateless Business Logic Tier</text>
+    <text x="195" y="56" fill="#94a3b8" font-size="9.5" text-anchor="middle">• HMAC-SHA256 JWT Authentication &amp; Role-Based Access Control (RBAC)</text>
+    <text x="195" y="70" fill="#94a3b8" font-size="9.5" text-anchor="middle">• Atomic Concurrency Control (SELECT ... FOR UPDATE Row-Level Locks)</text>
+  </g>
+
+  <!-- Async SMTP Connector: API -> MailHog -->
+  <path d="M 580 379 L 638 379" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 4" fill="none" marker-end="url(#arrow-amber)"/>
+  <rect x="585" y="360" width="50" height="16" rx="3" fill="#0b1120" stroke="#fbbf24" stroke-width="0.8"/>
+  <text x="610" y="372" fill="#fbbf24" font-size="8.5" font-weight="700" text-anchor="middle">Async</text>
+
+  <!-- ==================== CONTAINER 3: MAILHOG ==================== -->
+  <g transform="translate(645, 338)" filter="url(#glow)">
+    <rect width="265" height="82" rx="8" fill="url(#gradNode)" stroke="#fbbf24" stroke-width="1.2"/>
+    <text x="132" y="23" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle">📧 prototype_mailhog_1</text>
+    <text x="132" y="40" fill="#fde68a" font-size="10" text-anchor="middle">Mock SMTP Server &amp; Web Inbox</text>
+    <text x="132" y="56" fill="#94a3b8" font-size="9" text-anchor="middle">• SMTP Port :1025 (Internal Network Only)</text>
+    <text x="132" y="70" fill="#38bdf8" font-size="9" text-anchor="middle">• Web UI: 127.0.0.1:8025 (Encrypted SSH Tunnel)</text>
+  </g>
+
+  <!-- Connector: API -> MySQL DB -->
+  <line x1="385" y1="420" x2="385" y2="458" stroke="#818cf8" stroke-width="2" marker-end="url(#arrow-indigo)"/>
+  <rect x="305" y="429" width="160" height="18" rx="4" fill="#0b1120" stroke="#818cf8" stroke-width="1"/>
+  <text x="385" y="442" fill="#a5b4fc" font-size="9.5" font-weight="700" text-anchor="middle">TCP :3306 (Sequelize Pool)</text>
+
+  <!-- ==================== CONTAINER 4: MYSQL DATABASE ==================== -->
+  <g transform="translate(190, 462)" filter="url(#glow)">
+    <rect width="390" height="82" rx="8" fill="url(#gradDB)" stroke="#818cf8" stroke-width="1.5"/>
+    <text x="195" y="23" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle">🗄️ prototype_db_1 (MySQL 8.0 Server)</text>
+    <text x="195" y="40" fill="#c7d2fe" font-size="10.5" text-anchor="middle">Data Persistence Tier · ACID Transaction Engine</text>
+    <text x="195" y="56" fill="#a5b4fc" font-size="9.5" text-anchor="middle">• Strict Database Constraint: UNIQUE(sessionId, slotNumber)</text>
+    <text x="195" y="70" fill="#94a3b8" font-size="9.5" text-anchor="middle">• Unmapped Port 3306 — Zero Direct Exposure to Host / Internet</text>
+  </g>
+
+  <!-- Volume Mount Connector: MySQL -> Named Volume -->
+  <path d="M 580 503 L 638 503" stroke="#c084fc" stroke-width="1.8" stroke-dasharray="4 4" fill="none" marker-end="url(#arrow-purple)"/>
+  <rect x="583" y="485" width="54" height="16" rx="3" fill="#0b1120" stroke="#c084fc" stroke-width="0.8"/>
+  <text x="610" y="497" fill="#c084fc" font-size="8.5" font-weight="700" text-anchor="middle">Mounts</text>
+
+  <!-- ==================== PERSISTENT STORAGE VOLUME ==================== -->
+  <g transform="translate(645, 462)" filter="url(#glow)">
+    <rect width="265" height="82" rx="8" fill="url(#gradVol)" stroke="#c084fc" stroke-width="1.2"/>
+    <text x="132" y="23" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle">💾 mysql-data (Named Volume)</text>
+    <text x="132" y="40" fill="#e9d5ff" font-size="10" text-anchor="middle">Attached Persistent Host Storage</text>
+    <text x="132" y="56" fill="#94a3b8" font-size="9" text-anchor="middle">• Container Path: /var/lib/mysql</text>
+    <text x="132" y="70" fill="#94a3b8" font-size="9" text-anchor="middle">• Retains data across rebuilds &amp; deployments</text>
+  </g>
+
+  <!-- ==================== FOOTER ARCHITECTURE LEGEND ==================== -->
+  <g transform="translate(35, 600)">
+    <circle cx="10" cy="10" r="4.5" fill="#38bdf8"/>
+    <text x="22" y="14" fill="#cbd5e1" font-size="10.5"><tspan font-weight="600" fill="#f8fafc">Public Ingress:</tspan> Ports 80 &amp; 443 (TLS Edge)</text>
+
+    <circle cx="270" cy="10" r="4.5" fill="#34d399"/>
+    <text x="282" y="14" fill="#cbd5e1" font-size="10.5"><tspan font-weight="600" fill="#f8fafc">Internal Bridge Network:</tspan> Unexposed Ports (:5000, :3306, :1025)</text>
+
+    <circle cx="670" cy="10" r="4.5" fill="#fbbf24"/>
+    <text x="682" y="14" fill="#cbd5e1" font-size="10.5"><tspan font-weight="600" fill="#f8fafc">Admin Loopback:</tspan> Encrypted SSH Tunnel (:8025)</text>
   </g>
 </svg>
