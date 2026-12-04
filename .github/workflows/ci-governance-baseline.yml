@@ -30,39 +30,7 @@ jobs:
           persist-credentials: false
 
       - name: Validate active workflows against deployment isolation policy
-        run: |
-          python3 - <<'PY'
-          import os, re, glob
-
-          wf_files = sorted(glob.glob('.github/workflows/*.yml') + glob.glob('.github/workflows/*.yaml'))
-          if os.path.exists('.github/workflows/deploy.yml'):
-              raise SystemExit('BLOCKED: Legacy push-to-deploy workflow .github/workflows/deploy.yml must not exist in HEAD.')
-          if not wf_files:
-              raise SystemExit('BLOCKED: No active governance CI workflow found under .github/workflows/.')
-
-          sha_ref = re.compile(r'uses:\s*([^\s#]+)')
-          sha_pinned = re.compile(r'^[^@]+@[0-9a-f]{40}$')
-          forbidden = ['appleboy/', 'pull_request_target', 'packages: write', 'docker/build-push-action', 'docker/login-action', 'OCI_HOST', 'OCI_SSH_KEY']
-
-          for path in wf_files:
-              txt = open(path, 'r', encoding='utf-8').read()
-              if re.search(r'(?m)^\s*push\s*:', txt) or re.search(r'(?m)^\s*on\s*:\s*\[[^\]]*\bpush\b', txt):
-                  raise SystemExit(f'BLOCKED: {path} declares an automatic push trigger during deployment isolation.')
-              if 'permissions: {}' not in txt:
-                  raise SystemExit(f'BLOCKED: {path} must declare top-level permissions: {{}}.')
-              if 'timeout-minutes:' not in txt:
-                  raise SystemExit(f'BLOCKED: {path} must declare explicit job timeout-minutes.')
-              if 'concurrency:' not in txt:
-                  raise SystemExit(f'BLOCKED: {path} must declare concurrency controls.')
-              for tok in forbidden:
-                  if tok in txt:
-                      raise SystemExit(f'BLOCKED: Forbidden deployment/registry token "{tok}" detected in {path}.')
-              for ref in sha_ref.findall(txt):
-                  if not sha_pinned.match(ref):
-                      raise SystemExit(f'BLOCKED: Unpinned GitHub Action "{ref}" in {path}; 40-char commit SHA required.')
-
-          print(f'GOVERNANCE PASS: Verified {len(wf_files)} isolated CI workflow(s); automatic deploy disabled.')
-          PY
+        run: python3 .github/scripts/check_ci_governance.py
 
   app-baseline-verify:
     name: Application Baseline Tests & Static Export (Node 20)
